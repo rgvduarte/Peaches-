@@ -43,6 +43,12 @@ Plataforma de treino pessoal da Daniela. Treinos diários de 10 a 20 minutos ger
 4. `npm run deploy`
 5. No iPhone: abrir o link no Safari, Partilhar, Adicionar ao ecrã principal.
 
+## Versão GitHub Pages
+
+Build estático em `docs/` (`npm run build:pages`). Em Settings, Pages: Source "Deploy from a branch", branch `gd/practical-gauss-ooz30l`, pasta `/docs`. URL: https://rgvduarte.github.io/Peaches-/
+
+Nesta versão não há servidor: treinos, progresso, importação da Zepp e pesagens funcionam, com dados guardados no navegador. O Strava só funciona na versão Cloudflare (precisa de guardar o segredo da app num servidor).
+
 ## Desenvolvimento
 
 ```bash
