@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useId, type ReactNode } from 'react';
 
 export function PeachMark({ size = 22 }: { size?: number }) {
@@ -163,7 +164,7 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
     return () => window.removeEventListener('keydown', k);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet glass" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
         <div style={{ width: 40, height: 4, borderRadius: 4, background: 'rgba(60,40,28,.18)', margin: '0 auto 18px' }} />
@@ -174,7 +175,8 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

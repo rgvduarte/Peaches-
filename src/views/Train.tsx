@@ -1,5 +1,7 @@
-import type { AppState, Area, Workout } from '../lib/types';
-import { Glass, Icon } from '../components/ui';
+import { useState } from 'react';
+import type { AppState, Area, Exercise, Workout } from '../lib/types';
+import { Glass, Icon, Sheet } from '../components/ui';
+import { ExerciseDemo, hasDemo } from '../components/Demo';
 import { AREA_HINT, AREA_LABEL } from '../lib/exercises';
 import { fmtClock } from '../lib/dates';
 
@@ -24,6 +26,7 @@ export function Train({
   onShuffle: () => void;
   onStart: () => void;
 }) {
+  const [peek, setPeek] = useState<Exercise | null>(null);
   const toggle = (a: Area) => {
     const cur = isCustom ? areas : [];
     const next = cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a].slice(-3);
@@ -119,7 +122,7 @@ export function Train({
                 {b.name.startsWith('Ronda') && circuitRounds.length > 1 ? `Circuito · repetir ${circuitRounds.length}x` : b.name}
               </div>
               {b.items.map((s, i) => (
-                <div className="step-item" key={i}>
+                <button className="step-item tap" key={i} onClick={() => setPeek(s.exercise)}>
                   <span>
                     {s.exercise.name}
                     {s.exercise.sides && <span className="muted tiny"> · 2 lados</span>}
@@ -128,7 +131,7 @@ export function Train({
                     {fmtClock(s.seconds)}
                     {s.rest > 0 && <span className="tiny"> + {s.rest}s</span>}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           ))}
@@ -138,6 +141,24 @@ export function Train({
           </button>
         </Glass>
       </div>
+      <Sheet open={!!peek} onClose={() => setPeek(null)} title={peek?.name}>
+        {peek && (
+          <>
+            {hasDemo(peek.id) && (
+              <div className="sheet-demo">
+                <ExerciseDemo id={peek.id} />
+              </div>
+            )}
+            <div className="stack" style={{ gap: 6 }}>
+              {peek.cues.map((c) => (
+                <p key={c} className="small" style={{ color: 'var(--cocoa)' }}>
+                  {c}
+                </p>
+              ))}
+            </div>
+          </>
+        )}
+      </Sheet>
     </div>
   );
 }

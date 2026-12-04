@@ -9,8 +9,9 @@
     "preview": "vite preview",
     "worker:dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
-    "test": "tsx scripts/selftest.ts",
-    "build:pages": "tsc -p tsconfig.json && vite build --base=/Peaches-/ --outDir docs --emptyOutDir && touch docs/.nojekyll"
+    "test": "tsx scripts/selftest.ts && tsx scripts/servertest.ts",
+    "build:pages": "tsc -p tsconfig.json && vite build --base=/Peaches-/ --outDir docs --emptyOutDir && touch docs/.nojekyll",
+    "sync:fn": "cp server/handler.ts supabase/functions/peaches/handler.ts"
   },
   "dependencies": {
     "@fontsource-variable/albert-sans": "^5.3.0",

@@ -28,6 +28,7 @@ export interface SessionLog {
   exerciseIds?: string[];
   feel?: Feel;
   completed: boolean;
+  strava?: { status: 'pending' | 'linked' | 'created' | 'error'; id?: number };
 }
 
 export interface BodyEntry {

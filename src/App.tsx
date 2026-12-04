@@ -13,6 +13,7 @@ import { Connections } from './views/Connections';
 import { Onboarding } from './views/Onboarding';
 import { Player } from './views/Player';
 import { Lock } from './views/Lock';
+import { DemoGallery } from './views/DemoGallery';
 
 export type Tab = 'hoje' | 'treinar' | 'progresso' | 'corpo' | 'ligacoes';
 
@@ -36,7 +37,13 @@ export default function App() {
     const q = new URLSearchParams(location.search);
     const s = q.get('strava');
     if (s) {
-      setToast(s === 'ligado' ? 'Strava ligado. A sincronizar atividades.' : 'Não foi possível ligar o Strava.');
+      setToast(
+        s === 'ligado'
+          ? 'Strava ligado. Os treinos passam a ficar registados lá.'
+          : s === 'semescrita'
+            ? 'Strava ligado só para leitura. Liga de novo e deixa marcada a opção de carregar atividades.'
+            : 'Não foi possível ligar o Strava.',
+      );
       setTab('ligacoes');
       history.replaceState(null, '', location.pathname);
     }
@@ -86,7 +93,7 @@ export default function App() {
           focus: w.areas,
           title: w.title,
           moves: new Set(w.steps.map((x) => x.exercise.id)).size,
-          exerciseIds: [...new Set(w.steps.filter((x) => x.block === 'Circuito').map((x) => x.exercise.id))],
+          exerciseIds: [...new Set(w.steps.filter((x) => x.block !== 'Aquecimento' && x.block !== 'Retorno à calma').map((x) => x.exercise.id))],
           feel: completed ? feel : undefined,
           completed,
         },
@@ -97,6 +104,7 @@ export default function App() {
     setToast(completed ? 'Treino guardado.' : 'Guardámos o que fizeste.');
   };
 
+  if (location.hash === '#demos') return <DemoGallery />;
   if (backend === 'locked') return <Lock onLogin={pz.login} />;
   if (!state.profile.onboarded) return <Onboarding state={state} update={update} />;
 

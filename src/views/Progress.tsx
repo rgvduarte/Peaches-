@@ -141,7 +141,20 @@ export function Progress({ state }: { state: AppState }) {
                         {band?.avgHr ? ` · ${Math.round(band.avgHr)} bpm${mx ? `, zona ${hrZone(band.avgHr, mx).zone}` : ''}` : ''}
                       </div>
                     </div>
-                    {s.feel && <span className="chip static">{FEEL[s.feel]}</span>}
+                    <div className="row" style={{ gap: 6, flex: 'none' }}>
+                      {(s.strava?.status === 'linked' || s.strava?.status === 'created') && (
+                        <a
+                          className="chip static"
+                          style={{ borderColor: '#fc5200', color: '#fc5200', textDecoration: 'none' }}
+                          href={`https://www.strava.com/activities/${s.strava.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Strava
+                        </a>
+                      )}
+                      {s.feel && <span className="chip static">{FEEL[s.feel]}</span>}
+                    </div>
                   </div>
                   );
                 })}

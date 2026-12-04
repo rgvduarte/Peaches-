@@ -111,20 +111,16 @@ export function Connections({ pz }: { pz: Peaches }) {
             </div>
             <div className="divider" style={{ margin: '16px 0' }} />
             {backend === 'checking' && <p className="small muted">A verificar o servidor…</p>}
-            {backend === 'none' && (
-              <p className="small muted">
-                O Strava precisa do servidor da Peaches (Cloudflare) para guardar a ligação em segurança. Esta versão está a correr só no navegador. Os passos de instalação estão no README do projeto.
-              </p>
-            )}
+            {backend === 'none' && <ServerField onSaved={pz.refreshBackend} />}
             {backend === 'ready' && !strava.configured && (
               <p className="small muted">Falta configurar a app do Strava no servidor (STRAVA_CLIENT_ID e STRAVA_CLIENT_SECRET).</p>
             )}
             {backend === 'ready' && strava.configured && !strava.connected && (
               <>
                 <p className="small muted" style={{ marginBottom: 14 }}>
-                  Liga a tua conta para a Peaches ler as atividades. Só leitura: nada é publicado no Strava.
+                  Liga a conta para cada treino da Peaches ficar registado no Strava, com a frequência cardíaca da band quando a usares. Funciona com conta grátis.
                 </p>
-                <a className="btn block" style={{ background: '#fc5200', color: '#fff', textDecoration: 'none' }} href="/api/strava/connect">
+                <a className="btn block" style={{ background: '#fc5200', color: '#fff', textDecoration: 'none' }} href={pz.connectUrl}>
                   Ligar ao Strava
                 </a>
               </>
@@ -139,6 +135,13 @@ export function Connections({ pz }: { pz: Peaches }) {
                   <span className="muted">Atividades guardadas</span>
                   <span className="num" style={{ fontWeight: 500 }}>
                     {state.strava.length}
+                  </span>
+                </div>
+                <div className="row between small">
+                  <span className="muted">Treinos registados no Strava</span>
+                  <span className="num" style={{ fontWeight: 500 }}>
+                    {state.sessions.filter((x) => x.strava?.status === 'linked' || x.strava?.status === 'created').length}
+                    {state.sessions.some((x) => x.strava?.status === 'pending') ? ' · a aguardar a band' : ''}
                   </span>
                 </div>
                 <div className="row between small">
@@ -305,5 +308,27 @@ function ZeppMark() {
       <rect width="34" height="34" rx="10" fill="#1d1916" />
       <path d="M11 11h12l-12 12h12" stroke="#f7efe8" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+function ServerField({ onSaved }: { onSaved: () => void }) {
+  const [v, setV] = useState(localStorage.getItem('peaches.api') ?? '');
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <p className="small muted">
+        O Strava precisa do servidor da Peaches para guardar a ligação em segurança. Cola aqui o endereço do servidor (fica guardado neste aparelho).
+      </p>
+      <input className="input" placeholder="https://….supabase.co/functions/v1/peaches" value={v} onChange={(e) => setV(e.target.value.trim())} />
+      <button
+        className="btn primary sm"
+        disabled={!/^https:\/\//.test(v)}
+        onClick={() => {
+          localStorage.setItem('peaches.api', v);
+          onSaved();
+        }}
+      >
+        Guardar servidor
+      </button>
+    </div>
   );
 }

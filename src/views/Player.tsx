@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Feel, Workout } from '../lib/types';
 import { Icon } from '../components/ui';
 import { fmtClock } from '../lib/dates';
+import { ExerciseDemo, hasDemo } from '../components/Demo';
 
 type Phase = 'ready' | 'work' | 'rest' | 'done';
 
@@ -243,7 +244,17 @@ export function Player({ workout, onClose, onFinish }: { workout: Workout; onClo
         <h1 className="display" style={{ fontSize: 38, maxWidth: 420 }}>
           {phase === 'rest' ? <em>Respira.</em> : step.exercise.name}
         </h1>
-        <div className="ring-wrap">
+        {(() => {
+          const shown = phase === 'work' ? step : phase === 'ready' ? steps[0] : next;
+          if (!shown || !hasDemo(shown.exercise.id)) return null;
+          return (
+            <div className={`demo-stage glass${phase === 'work' ? '' : ' upcoming'}`}>
+              <ExerciseDemo id={shown.exercise.id} paused={paused} />
+              {phase !== 'work' && <span className="eyebrow demo-tag">A seguir</span>}
+            </div>
+          );
+        })()}
+        <div className="ring-wrap small">
           <svg viewBox="0 0 100 100">
             <defs>
               <linearGradient id="pl" x1="0" y1="0" x2="1" y2="1">
@@ -265,7 +276,7 @@ export function Player({ workout, onClose, onFinish }: { workout: Workout; onClo
             />
           </svg>
           <div className="center">
-            <div className="num huge" style={{ fontSize: 'clamp(64px, 20vw, 96px)' }}>
+            <div className="num huge" style={{ fontSize: 'clamp(44px, 12vw, 60px)' }}>
               {Math.max(0, Math.ceil(left))}
             </div>
             {sideLabel && <div className="eyebrow" style={{ marginTop: 6 }}>{sideLabel}</div>}
