@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Ambient, Glass, PeachMark } from '../components/ui';
 
-export function Lock({ onLogin }: { onLogin: (code: string) => Promise<void> }) {
+export function Lock({ onLogin, onSkip }: { onLogin: (code: string) => Promise<void>; onSkip: () => void }) {
   const [code, setCode] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,6 +45,12 @@ export function Lock({ onLogin }: { onLogin: (code: string) => Promise<void> }) 
               Entrar
             </button>
           </form>
+          <p className="tiny muted" style={{ marginTop: 18 }}>
+            O código liga a Peaches ao Strava e junta os dados do telemóvel e do computador.
+          </p>
+          <button className="link" style={{ marginTop: 10 }} onClick={onSkip}>
+            Continuar sem ligar
+          </button>
         </Glass>
       </main>
     </>

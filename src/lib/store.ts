@@ -94,8 +94,13 @@ export function usePeaches() {
 
   const refreshBackend = useCallback(async () => {
     try {
-      const h = await api<{ ok: boolean; authed: boolean; strava: StravaStatus }>('health');
+      const h = await api<{ ok: boolean; authed: boolean; setup?: boolean; strava: StravaStatus }>('health');
       setStrava(h.strava);
+      // Server reachable but no passcode set yet: run locally, never block the app.
+      if (h.setup === false || sessionStorage.getItem('peaches.skipLock')) {
+        setBackend('none');
+        return;
+      }
       if (!h.authed) {
         setBackend('locked');
         return;
@@ -214,7 +219,12 @@ export function usePeaches() {
   }, []);
 
   const connectUrl = `${apiBase()}/strava/connect?token=${encodeURIComponent(deviceToken())}`;
-  return { state, update, backend, login, strava, syncStrava, logSessions, disconnectStrava, connectUrl, refreshBackend, syncing, syncError, setSyncError };
+  const skipLock = useCallback(() => {
+    sessionStorage.setItem('peaches.skipLock', '1');
+    setBackend('none');
+  }, []);
+
+  return { state, update, backend, login, skipLock, strava, syncStrava, logSessions, disconnectStrava, connectUrl, refreshBackend, syncing, syncError, setSyncError };
 }
 
 export type Peaches = ReturnType<typeof usePeaches>;

@@ -105,7 +105,7 @@ export default function App() {
   };
 
   if (location.hash === '#demos') return <DemoGallery />;
-  if (backend === 'locked') return <Lock onLogin={pz.login} />;
+  if (backend === 'locked') return <Lock onLogin={pz.login} onSkip={pz.skipLock} />;
   if (!state.profile.onboarded) return <Onboarding state={state} update={update} />;
 
   return (

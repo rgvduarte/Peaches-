@@ -150,7 +150,7 @@ export function createHandler(cfg: Config, store: Store) {
 
     if (path === 'health') {
       const t = authed && stravaConfigured ? await store.get<Tokens>('strava:tokens') : null;
-      return json({ ok: true, authed, strava: { configured: stravaConfigured, connected: Boolean(t), athlete: t ? athleteOf(t) : undefined } });
+      return json({ ok: true, authed, setup: Boolean(cfg.APP_PASSCODE), strava: { configured: stravaConfigured, connected: Boolean(t), athlete: t ? athleteOf(t) : undefined } });
     }
 
     if (path === 'login' && req.method === 'POST') {
