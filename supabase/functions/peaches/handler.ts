@@ -97,8 +97,8 @@ async function makeToken(c: Config): Promise<string> {
 }
 
 async function validToken(c: Config, token: string | null): Promise<boolean> {
-  if (!c.APP_PASSCODE) return true;
-  if (!token) return false;
+  // No passcode configured: refuse everything (fail closed), never run open.
+  if (!c.APP_PASSCODE || !token) return false;
   const [exp, sig] = token.split('.');
   if (!exp || !sig || Number(exp) < Date.now() / 1000) return false;
   return safeEqual(sig, await hmac(secretOf(c), `peaches:${exp}`));

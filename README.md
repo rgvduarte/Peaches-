@@ -30,10 +30,10 @@ Plataforma de treino pessoal da Daniela. Treinos diários de 10 a 20 minutos ger
 
 ## Ligar o Strava (Supabase, plano grátis)
 
-1. Criar a conta Strava da Daniela (gratuita). Em https://www.strava.com/settings/api criar uma app. "Authorization Callback Domain": `<ref>.supabase.co`.
+1. Criar a conta Strava da Daniela (gratuita). Em https://www.strava.com/settings/api criar uma app. "Authorization Callback Domain": `bmizmiirdbaxvtrjjkmk.supabase.co`.
 2. No projeto Supabase: aplicar `supabase/migrations/20261204000000_peaches_kv.sql` e publicar a função `peaches` com verificação JWT desligada.
 3. Segredos da função: `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `APP_PASSCODE` (código da Daniela), `SESSION_SECRET` (texto aleatório longo), `APP_URL` (`https://rgvduarte.github.io/Peaches-/`).
-4. Na app, Ligações: colar `https://<ref>.supabase.co/functions/v1/peaches` como servidor, entrar com o código e ligar o Strava. Manter marcada a permissão de carregar atividades.
+4. Na app, Ligações: entrar com o código e ligar o Strava. Manter marcada a permissão de carregar atividades.
 5. Na Zepp: Perfil, Adicionar contas, Strava. Em cada treino, iniciar o treino na band.
 
 ## Publicar (Cloudflare, plano grátis)

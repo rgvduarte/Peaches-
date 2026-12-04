@@ -10,7 +10,7 @@
     "worker:dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
     "test": "tsx scripts/selftest.ts && tsx scripts/servertest.ts",
-    "build:pages": "tsc -p tsconfig.json && vite build --base=/Peaches-/ --outDir docs --emptyOutDir && touch docs/.nojekyll",
+    "build:pages": "VITE_API_BASE=https://bmizmiirdbaxvtrjjkmk.supabase.co/functions/v1/peaches tsc -p tsconfig.json && vite build --base=/Peaches-/ --outDir docs --emptyOutDir && touch docs/.nojekyll",
     "sync:fn": "cp server/handler.ts supabase/functions/peaches/handler.ts"
   },
   "dependencies": {
