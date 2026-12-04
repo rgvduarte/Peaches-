@@ -16,7 +16,7 @@ const check = (ok: boolean, msg: string) => {
 
 const base: Profile = emptyState().profile;
 const areaSets: Area[][] = [['gluteos'], ['gluteos', 'core'], ['superior', 'cardio'], ['mobilidade'], ['pernas', 'gluteos', 'core'], ['cardio']];
-const equipSets = [[], ['tapete'], ['tapete', 'banda', 'halteres']] as Profile['equipment'][];
+const equipSets = [[], ['tapete'], ['tapete', 'banda', 'kettlebell'], ['tapete', 'banda', 'kettlebell', 'passadeira']] as Profile['equipment'][];
 let n = 0;
 for (const minutes of [10, 15, 20] as const)
   for (const level of [1, 1.6, 2.5, 3.3, 4.2, 5])
@@ -32,11 +32,21 @@ for (const minutes of [10, 15, 20] as const)
             check(w.steps.every((s) => !s.exercise.avoid?.some((c) => constraints.includes(c))), `constraint leak ${areas}`);
             check(w.steps.every((s) => s.seconds > 0 && s.rest >= 0), 'bad step timing');
             if (!areas.includes('mobilidade')) {
-              const main = w.steps.filter((s) => s.block === 'Circuito');
+              const main = w.steps.filter((s) => s.block === 'Circuito' || s.block === 'Intervalos');
               check(main.length > 0, `no main block ${areas} ${equipment} ${constraints}`);
             }
           }
 console.log(`generator: ${n} combinations checked`);
+{
+  const full = { ...base, equipment: ['tapete', 'banda', 'kettlebell', 'passadeira'] as Profile['equipment'] };
+  const solo = generateWorkout({ profile: full, areas: ['cardio'], readiness: null, date: '2026-12-04' });
+  check(solo.steps.every((s) => s.exercise.kind === 'passadeira' || s.block === 'Retorno à calma'), 'cardio-only with treadmill should be treadmill session');
+  const hyb = generateWorkout({ profile: full, areas: ['gluteos', 'cardio'], readiness: null, date: '2026-12-04' });
+  check(hyb.steps.some((s) => s.block === 'Passadeira') && !hyb.steps.some((s) => s.block === 'Circuito' && s.exercise.kind === 'passadeira'), 'hybrid treadmill');
+  const noTm = generateWorkout({ profile: { ...base, equipment: ['tapete'] }, areas: ['cardio'], readiness: null, date: '2026-12-04' });
+  check(!noTm.steps.some((s) => s.exercise.kind === 'passadeira'), 'no treadmill leak');
+  console.log('example:', hyb.format, '|', solo.format);
+}
 
 check(adaptLevel(2, 'leve') > 2 && adaptLevel(2, 'duro') < 2 && adaptLevel(5, 'leve') === 5, 'adaptLevel');
 
@@ -52,19 +62,22 @@ check(out.sleep.length === 1 && out.sleep[0].totalMin === 440, 'sleep parse ' + 
 check(out.activity[0]?.steps === 5400, 'activity parse');
 check(out.heart.length === 1 && out.heart[0].restingHr >= 58 && out.heart[0].restingHr <= 62, 'heart parse ' + JSON.stringify(out.heart));
 
-// Insights on a realistic state
+// Insights on a realistic state (band only during workouts: check-in + load)
 const s = emptyState();
-s.sleep = Array.from({ length: 10 }, (_, i) => ({ date: daysAgo(i), totalMin: i === 0 ? 350 : 450, deepMin: 80 }));
-s.heart = Array.from({ length: 10 }, (_, i) => ({ date: daysAgo(i), restingHr: i === 0 ? 64 : 58 }));
+check(readiness(s) === null, 'no check-in, no readiness');
+s.checkins = [{ date: today(), energy: 'baixa', sore: true }];
+s.strava = [{ id: 1, name: 'Corrida longa', sport: 'Corrida', start: daysAgo(1) + 'T18:00:00', movingSec: 4200, distanceM: 10000, avgHr: 150, maxHr: 178, sufferScore: 90 }];
 s.body = out.body;
-s.activity = [{ date: daysAgo(1), steps: 4200 }];
 const r = readiness(s);
-check(r !== null && r.score < 70, 'readiness should drop after short night + high HR: ' + r?.score);
+check(r !== null && r.score < 50, 'readiness low after hard run + low energy: ' + r?.score);
 const tips = dailyTips(s);
-check(tips.length >= 3 && tips.some((t) => t.id === 'sono-curto') && tips.some((t) => t.id === 'proteina'), 'tips ' + tips.map((t) => t.id));
-const auto = autoAreas(s.profile, s.sessions, s.strava, 30);
+check(tips.length >= 3 && tips.some((t) => t.id === 'energia-baixa') && tips.some((t) => t.id === 'recup'), 'tips ' + tips.map((t) => t.id));
+check(!tips.some((t) => /sono|passos/i.test(t.title)), 'no sleep/steps tips');
+const auto = autoAreas(s.profile, s.sessions, s.strava, r?.score ?? null);
 check(auto.areas.includes('mobilidade'), 'low readiness should pick mobility');
-check(today().length === 10, 'today');
+s.checkins = [{ date: today(), energy: 'alta', sore: false }];
+s.strava = [];
+check((readiness(s)?.score ?? 0) >= 85, 'fresh + high energy should be high: ' + readiness(s)?.score);
 
 if (fails) {
   console.error(`${fails} failures`);

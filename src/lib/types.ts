@@ -1,5 +1,5 @@
 export type Area = 'gluteos' | 'pernas' | 'core' | 'superior' | 'cardio' | 'mobilidade';
-export type Equipment = 'tapete' | 'banda' | 'halteres';
+export type Equipment = 'tapete' | 'banda' | 'kettlebell' | 'passadeira';
 export type Goal = 'tonificar' | 'forca' | 'energia' | 'postura' | 'perder_gordura' | 'mobilidade';
 export type Feel = 'leve' | 'certo' | 'duro';
 export type Constraint = 'joelhos' | 'lombar' | 'sem_saltos' | 'pulsos';
@@ -77,6 +77,14 @@ export interface StravaActivity {
   elevationM?: number;
 }
 
+export type Energy = 'baixa' | 'normal' | 'alta';
+
+export interface CheckIn {
+  date: string;
+  energy: Energy;
+  sore: boolean; // muscle soreness from previous training
+}
+
 export interface AppState {
   version: 1;
   profile: Profile;
@@ -86,6 +94,7 @@ export interface AppState {
   activity: ActivityDay[];
   heart: HeartDay[];
   strava: StravaActivity[];
+  checkins: CheckIn[];
   stravaAthlete?: { name: string; avatar?: string };
   lastStravaSync?: string;
   lastZeppImport?: string;
@@ -96,7 +105,7 @@ export interface AppState {
 export interface Exercise {
   id: string;
   name: string;
-  kind: 'aquecimento' | 'forca' | 'cardio' | 'mobilidade' | 'alongamento';
+  kind: 'aquecimento' | 'forca' | 'cardio' | 'mobilidade' | 'alongamento' | 'passadeira';
   areas: Area[];
   equipment?: Equipment; // required equipment
   impact: 'baixo' | 'alto';

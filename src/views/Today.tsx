@@ -1,9 +1,9 @@
-import type { AppState, Workout } from '../lib/types';
+import { useState } from 'react';
+import type { AppState, Energy, Workout } from '../lib/types';
 import type { Readiness } from '../lib/insights';
 import { dailyTips, streak, latestBody } from '../lib/insights';
 import { Glass, Icon, Ring } from '../components/ui';
 import { daysAgo, greeting, today, weekdayLong, weekdayShort, fmtDay } from '../lib/dates';
-import { AREA_LABEL } from '../lib/exercises';
 import type { Tab } from '../App';
 
 export function Today({
@@ -14,6 +14,7 @@ export function Today({
   onStart,
   onShuffle,
   onAdjust,
+  onCheckIn,
   go,
 }: {
   state: AppState;
@@ -23,9 +24,10 @@ export function Today({
   onStart: () => void;
   onShuffle: () => void;
   onAdjust: () => void;
+  onCheckIn: (energy: Energy, sore: boolean) => void;
   go: (t: Tab) => void;
 }) {
-  const tips = dailyTips(state);
+  const tips = dailyTips(state, workout);
   const st = streak(state);
   const doneToday = state.sessions.some((s) => s.date.slice(0, 10) === today() && s.completed);
   const days = Array.from({ length: 7 }, (_, i) => daysAgo(6 - i));
@@ -49,6 +51,7 @@ export function Today({
 
       <div className="desk-2">
         <div className="stack">
+          {!readiness && <CheckInCard onCheckIn={onCheckIn} />}
           <Glass dark className="card">
             <div className="row between">
               <span className="eyebrow" style={{ color: 'rgba(247,239,232,.6)' }}>
@@ -58,7 +61,7 @@ export function Today({
                 {workout.intensity}
               </span>
             </div>
-            <h2 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 34, lineHeight: 1.05, margin: '14px 0 6px' }}>{workout.title}</h2>
+            <h2 className="display" style={{ color: '#fff', fontSize: 34, margin: '14px 0 6px' }}>{workout.title}</h2>
             <p style={{ color: 'rgba(247,239,232,.7)' }} className="small">
               {reason}
             </p>
@@ -155,17 +158,7 @@ export function Today({
                 </div>
               </div>
             </Glass>
-          ) : (
-            <Glass className="card">
-              <div className="eyebrow">Prontidão</div>
-              <p className="small" style={{ marginTop: 8 }}>
-                Importa o sono e a frequência cardíaca da Zepp para a Peaches ajustar o treino ao teu dia.
-              </p>
-              <button className="btn ghost sm" style={{ marginTop: 14 }} onClick={() => go('ligacoes')}>
-                Ligar dados
-              </button>
-            </Glass>
-          )}
+          ) : null}
 
           <Glass className="card">
             <div className="eyebrow" style={{ marginBottom: 12 }}>
@@ -210,10 +203,41 @@ export function Today({
           )}
 
           <p className="tiny muted" style={{ textAlign: 'center', padding: '4px 20px' }}>
-            Hoje: {workout.areas.map((a) => AREA_LABEL[a]).join(', ')}. Sentes dor, tonturas ou falta de ar fora do normal? Para e descansa.
+            Inicia o treino na band antes de começar. Sentes dor, tonturas ou falta de ar fora do normal? Para e descansa.
           </p>
         </div>
       </div>
     </div>
+  );
+}
+
+function CheckInCard({ onCheckIn }: { onCheckIn: (energy: Energy, sore: boolean) => void }) {
+  const [sore, setSore] = useState(false);
+  return (
+    <Glass className="card">
+      <div className="eyebrow">Antes de treinar</div>
+      <h2 className="h2" style={{ margin: '6px 0 14px' }}>
+        Como está a energia hoje?
+      </h2>
+      <div className="grid3">
+        {(
+          [
+            ['baixa', 'Baixa'],
+            ['normal', 'Normal'],
+            ['alta', 'Alta'],
+          ] as [Energy, string][]
+        ).map(([k, l]) => (
+          <button key={k} className="chip" style={{ padding: '13px 8px' }} onClick={() => onCheckIn(k, sore)}>
+            {l}
+          </button>
+        ))}
+      </div>
+      <button className={`chip ${sore ? 'on' : ''}`} style={{ marginTop: 10 }} onClick={() => setSore((x) => !x)} aria-pressed={sore}>
+        Tenho dores musculares
+      </button>
+      <p className="tiny muted" style={{ marginTop: 10 }}>
+        A Peaches ajusta a intensidade e as zonas do treino à resposta.
+      </p>
+    </Glass>
   );
 }

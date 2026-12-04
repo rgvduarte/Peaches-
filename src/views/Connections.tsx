@@ -16,8 +16,9 @@ export const GOALS: { id: Goal; label: string }[] = [
 ];
 export const EQUIP: { id: Equipment; label: string }[] = [
   { id: 'tapete', label: 'Tapete' },
-  { id: 'banda', label: 'Banda elástica' },
-  { id: 'halteres', label: 'Halteres' },
+  { id: 'banda', label: 'Elásticos' },
+  { id: 'kettlebell', label: 'Kettlebell 16 kg' },
+  { id: 'passadeira', label: 'Passadeira' },
 ];
 export const CONSTRAINTS: { id: Constraint; label: string }[] = [
   { id: 'sem_saltos', label: 'Sem saltos' },
@@ -45,25 +46,16 @@ export function Connections({ pz }: { pz: Peaches }) {
     setImportMsg(null);
     try {
       const r = await importZeppFiles([...files]);
-      const found = r.body.length + r.sleep.length + r.activity.length + r.heart.length;
+      const found = r.body.length;
       if (!found) {
-        setImportMsg('Não encontrei dados reconhecíveis. Confirma que escolheste os ficheiros .csv da exportação da Zepp (pastas BODY, SLEEP, ACTIVITY, HEARTRATE_AUTO).');
+        setImportMsg('Não encontrei dados reconhecíveis. Confirma que escolheste o ficheiro .csv da pasta BODY da exportação da Zepp.');
       } else {
         update((s) => ({
           ...s,
           body: mergeByDate(s.body, r.body),
-          sleep: mergeByDate(s.sleep, r.sleep),
-          activity: mergeByDate(s.activity, r.activity),
-          heart: mergeByDate(s.heart, r.heart),
           lastZeppImport: new Date().toISOString(),
         }));
-        const parts = [
-          r.body.length && `${r.body.length} pesagens`,
-          r.sleep.length && `${r.sleep.length} noites`,
-          r.activity.length && `${r.activity.length} dias de passos`,
-          r.heart.length && `${r.heart.length} dias de frequência cardíaca`,
-        ].filter(Boolean);
-        setImportMsg(`Importado: ${parts.join(', ')}.`);
+        setImportMsg(`Importado: ${r.body.length} pesagens.`);
       }
     } catch (e) {
       setImportMsg((e as Error).message);
@@ -112,7 +104,7 @@ export function Connections({ pz }: { pz: Peaches }) {
                 <StravaMark />
                 <div>
                   <div className="h3">Strava</div>
-                  <div className="tiny muted">Corridas, caminhadas, bicicleta e treinos da Helio Strap</div>
+                  <div className="tiny muted">Treinos da band, corridas e caminhadas</div>
                 </div>
               </div>
               {strava.connected && <span className="badge tone-bom">Ligado</span>}
@@ -171,29 +163,26 @@ export function Connections({ pz }: { pz: Peaches }) {
             <div className="row">
               <ZeppMark />
               <div>
-                <div className="h3">Zepp · Helio Strap e balança Amazfit</div>
-                <div className="tiny muted">Sono, frequência cardíaca, passos e composição corporal</div>
+                <div className="h3">Zepp · band e balança Amazfit</div>
+                <div className="tiny muted">Frequência cardíaca nos treinos e composição corporal</div>
               </div>
             </div>
             <div className="divider" style={{ margin: '16px 0' }} />
-            <p className="small muted">
-              A Zepp não tem ligação direta para outras apps. Há duas pontes, e a Peaches usa as duas:
-            </p>
-            <ol className="small" style={{ paddingLeft: 18, margin: '12px 0', display: 'grid', gap: 10 }}>
+            <ol className="small" style={{ paddingLeft: 18, margin: '0 0 14px', display: 'grid', gap: 10 }}>
               <li>
-                <b>Treinos:</b> na Zepp, vai a Perfil, Adicionar contas, Strava. Os treinos gravados com a Helio Strap passam a aparecer no Strava e daí na Peaches.
+                <b>Treinos com a band:</b> na Zepp, Perfil, Adicionar contas, Strava. Antes de cada treino, inicia um treino na band (Treino de força, HIIT ou Passadeira) e para-o no fim. A frequência cardíaca chega à Peaches pelo Strava e fica ligada ao treino.
               </li>
               <li>
-                <b>Corpo e sono:</b> na Zepp, Perfil, Definições, Conta, Exportar dados. Recebes um email com um .zip. Se pedir palavra-passe, abre-o primeiro e escolhe aqui os ficheiros .csv (BODY, SLEEP, ACTIVITY, HEARTRATE_AUTO). Repete uma vez por semana.
+                <b>Balança:</b> regista a pesagem no separador Corpo, ou importa o histórico. Na Zepp: Perfil, Definições, Conta, Exportar dados. Chega um .zip por email; se pedir palavra-passe, abre-o e escolhe o ficheiro .csv da pasta BODY.
               </li>
             </ol>
             <input ref={fileRef} type="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden onChange={(e) => onZepp(e.target.files)} />
             <button className="btn primary block" onClick={() => fileRef.current?.click()} disabled={importing}>
-              {importing ? 'A importar…' : 'Escolher ficheiros da Zepp'}
+              {importing ? 'A importar…' : 'Importar pesagens da Zepp'}
             </button>
             {state.lastZeppImport && (
               <p className="tiny muted" style={{ marginTop: 10, textAlign: 'center' }}>
-                Última importação: {fmtDay(state.lastZeppImport)} · {state.body.length} pesagens · {state.sleep.length} noites
+                Última importação: {fmtDay(state.lastZeppImport)} · {state.body.length} pesagens
               </p>
             )}
             {importMsg && (
@@ -213,6 +202,19 @@ export function Connections({ pz }: { pz: Peaches }) {
             <label className="field">
               <span className="small muted">Nome</span>
               <input className="input" value={p.name} onChange={(e) => setP({ name: e.target.value })} />
+            </label>
+            <label className="field" style={{ marginTop: 12 }}>
+              <span className="small muted">Ano de nascimento (para as zonas de frequência cardíaca)</span>
+              <input
+                className="input"
+                inputMode="numeric"
+                value={p.birthYear ?? ''}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setP({ birthYear: v > 1930 && v < 2015 ? v : undefined });
+                }}
+                placeholder="ex. 1992"
+              />
             </label>
             <div className="small muted" style={{ margin: '16px 0 8px' }}>
               Objetivos

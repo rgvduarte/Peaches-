@@ -1,4 +1,4 @@
-import type { AppState, BodyEntry } from './types';
+import type { AppState, BodyEntry, CheckIn, SessionLog, StravaActivity, Workout } from './types';
 import { daysAgo, today, isoDate } from './dates';
 import { rng, areaMinutes } from './generator';
 
@@ -17,78 +17,69 @@ export interface Readiness {
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
-export function lastNight(s: AppState) {
-  const t = today();
-  const y = daysAgo(1);
-  return s.sleep.find((e) => e.date === t) ?? s.sleep.find((e) => e.date === y);
+export function todayCheckIn(s: AppState): CheckIn | undefined {
+  return s.checkins.find((c) => c.date === today());
 }
 
-/** Readiness combines sleep, resting heart rate and yesterday's training load. Each part is optional. */
+/** Days in a row with any training (Peaches or Strava), counting back from yesterday. */
+export function activeDaysInRow(s: AppState): number {
+  const days = new Set([...s.sessions.filter((x) => x.completed).map((x) => x.date.slice(0, 10)), ...s.strava.map((a) => a.start.slice(0, 10))]);
+  let n = 0;
+  while (days.has(daysAgo(n + 1))) n++;
+  return n;
+}
+
+/** Training load of the last 3 days in "effective minutes", yesterday counting most. */
+export function recentLoad(s: AppState): number {
+  const weight = [0, 1, 0.6, 0.3];
+  let load = 0;
+  for (let d = 1; d <= 3; d++) {
+    const day = daysAgo(d);
+    load +=
+      weight[d] *
+      (s.strava.filter((a) => a.start.slice(0, 10) === day).reduce((t, a) => t + (a.movingSec / 60) * ((a.sufferScore ?? 0) > 50 ? 1.5 : 1), 0) +
+        s.sessions
+          .filter((x) => x.date.slice(0, 10) === day && !matchBand(x, s.strava))
+          .reduce((t, x) => t + (x.actualSec / 60) * (x.feel === 'duro' ? 1.4 : 1), 0));
+  }
+  return load;
+}
+
+/**
+ * Readiness = today's check-in (how she feels) + recent training load.
+ * The band is only worn during workouts, so there is no sleep or resting heart rate here.
+ */
 export function readiness(s: AppState): Readiness | null {
-  const parts: { w: number; v: number }[] = [];
+  const c = todayCheckIn(s);
+  if (!c) return null;
   const factors: Factor[] = [];
+  let feel = c.energy === 'baixa' ? 40 : c.energy === 'normal' ? 72 : 90;
+  if (c.sore) feel -= 12;
+  factors.push({
+    label: 'Energia',
+    value: c.energy === 'baixa' ? 'Baixa' : c.energy === 'normal' ? 'Normal' : 'Alta',
+    tone: c.energy === 'baixa' ? 'atencao' : c.energy === 'normal' ? 'neutro' : 'bom',
+  });
+  if (c.sore) factors.push({ label: 'Dores musculares', value: 'Sim', tone: 'atencao' });
 
-  const night = lastNight(s);
-  if (night) {
-    const base = avg(s.sleep.filter((e) => e.date >= daysAgo(14) && e.date !== night.date).map((e) => e.totalMin));
-    const target = Number.isFinite(base) ? Math.max(420, base) : 450;
-    let v = clamp((night.totalMin / target) * 85, 0, 100);
-    if (night.deepMin !== undefined && night.totalMin > 0) {
-      const deepShare = night.deepMin / night.totalMin;
-      v += deepShare > 0.18 ? 10 : deepShare < 0.1 ? -8 : 0;
-    }
-    v = clamp(v, 0, 100);
-    parts.push({ w: 0.45, v });
-    const h = Math.floor(night.totalMin / 60);
-    const m = night.totalMin % 60;
-    factors.push({ label: 'Sono', value: `${h}h${String(m).padStart(2, '0')}`, tone: v > 75 ? 'bom' : v > 55 ? 'neutro' : 'atencao' });
-  }
+  const load = recentLoad(s);
+  const loadScore = clamp(100 - load * 0.7, 30, 100);
+  factors.push({ label: 'Carga 3 dias', value: load < 1 ? 'Descansada' : `${Math.round(load)} min`, tone: loadScore > 70 ? 'bom' : loadScore > 50 ? 'neutro' : 'atencao' });
 
-  const hrToday = s.heart.find((e) => e.date === today()) ?? s.heart.find((e) => e.date === daysAgo(1));
-  if (hrToday) {
-    const base = avg(s.heart.filter((e) => e.date >= daysAgo(21) && e.date !== hrToday.date).map((e) => e.restingHr));
-    if (Number.isFinite(base)) {
-      const delta = hrToday.restingHr - base;
-      const v = clamp(80 - delta * 7, 0, 100);
-      parts.push({ w: 0.3, v });
-      factors.push({
-        label: 'FC repouso',
-        value: `${hrToday.restingHr} bpm${Math.abs(delta) >= 1 ? ` (${delta > 0 ? '+' : ''}${Math.round(delta)})` : ''}`,
-        tone: delta <= 1 ? 'bom' : delta <= 4 ? 'neutro' : 'atencao',
-      });
-    }
+  let score = 0.6 * feel + 0.4 * loadScore;
+  const inRow = activeDaysInRow(s);
+  if (inRow >= 5) {
+    score -= 10;
+    factors.push({ label: 'Dias seguidos', value: String(inRow), tone: 'atencao' });
   }
-
-  const y = daysAgo(1);
-  const stravaY = s.strava.filter((a) => a.start.slice(0, 10) === y);
-  const peachesY = s.sessions.filter((x) => x.date.slice(0, 10) === y);
-  const hasAnyLoadData = s.strava.length > 0 || s.sessions.length > 0;
-  if (hasAnyLoadData) {
-    const loadMin =
-      stravaY.reduce((t, a) => t + (a.movingSec / 60) * ((a.sufferScore ?? 0) > 50 ? 1.5 : 1), 0) +
-      peachesY.reduce((t, x) => t + (x.actualSec / 60) * (x.feel === 'duro' ? 1.4 : 1), 0);
-    const v = clamp(100 - loadMin * 0.8, 30, 100);
-    parts.push({ w: 0.25, v });
-    factors.push({
-      label: 'Carga de ontem',
-      value: loadMin < 1 ? 'Descanso' : `${Math.round(loadMin)} min`,
-      tone: v > 70 ? 'bom' : v > 50 ? 'neutro' : 'atencao',
-    });
-  }
-
-  if (!parts.length || (parts.length === 1 && !night && !hrToday)) {
-    // Load alone is too thin to call it "readiness".
-    return null;
-  }
-  const wsum = parts.reduce((a, p) => a + p.w, 0);
-  const score = Math.round(parts.reduce((a, p) => a + p.w * p.v, 0) / wsum);
+  score = Math.round(clamp(score, 0, 100));
   const label = score >= 80 ? 'Pronta para puxar' : score >= 60 ? 'Equilibrada' : score >= 45 ? 'Vai com calma' : 'Dia de recuperar';
   return { score, label, factors };
 }
 
 export interface Tip {
   id: string;
-  tag: 'Sono' | 'Movimento' | 'Nutrição' | 'Corpo' | 'Recuperação' | 'Hábito';
+  tag: 'Treino' | 'Técnica' | 'Recuperação' | 'Nutrição' | 'Progresso' | 'Band';
   title: string;
   body: string;
 }
@@ -111,161 +102,128 @@ export function bodyTrend(body: BodyEntry[], key: Trend['key']): Trend | null {
   const windowAvg = (endIso: string) => {
     const end = new Date(endIso);
     const start = isoDate(new Date(end.getTime() - 6 * 864e5));
-    const xs = pts.filter((p) => p.date >= start && p.date <= endIso).map((p) => p[key] as number);
-    return avg(xs);
+    return avg(pts.filter((p) => p.date >= start && p.date <= endIso).map((p) => p[key] as number));
   };
   const now = windowAvg(last);
-  const prevEnd = isoDate(new Date(lastD.getTime() - 28 * 864e5));
-  let prev = windowAvg(prevEnd);
+  let prev = windowAvg(isoDate(new Date(lastD.getTime() - 28 * 864e5)));
   if (!Number.isFinite(prev)) prev = pts[0][key] as number;
   return { key, now, delta: now - prev };
 }
 
-export function dailyTips(s: AppState): Tip[] {
+/** Find the band workout (synced Zepp > Strava) recorded during a Peaches session. */
+export function matchBand(session: SessionLog, strava: StravaActivity[]): StravaActivity | undefined {
+  const end = new Date(session.date).getTime();
+  const start = end - session.actualSec * 1000;
+  return strava.find((a) => Math.abs(new Date(a.start).getTime() - start) < 25 * 60e3);
+}
+
+export function maxHr(s: AppState): number | null {
+  if (s.profile.birthYear) return Math.round(208 - 0.7 * (new Date().getFullYear() - s.profile.birthYear));
+  const observed = s.strava.map((a) => a.maxHr ?? 0).filter((x) => x > 0);
+  return observed.length >= 5 ? Math.max(...observed) : null;
+}
+
+export function hrZone(hr: number, max: number): { zone: number; label: string } {
+  const p = hr / max;
+  if (p < 0.6) return { zone: 1, label: 'muito leve' };
+  if (p < 0.7) return { zone: 2, label: 'base aeróbia' };
+  if (p < 0.8) return { zone: 3, label: 'moderada' };
+  if (p < 0.9) return { zone: 4, label: 'forte' };
+  return { zone: 5, label: 'máxima' };
+}
+
+const fmt1 = (x: number) => x.toFixed(1).replace('.', ',');
+
+export function dailyTips(s: AppState, workout?: Workout): Tip[] {
   const tips: Tip[] = [];
   const r = rng(today());
-  const night = lastNight(s);
+  const c = todayCheckIn(s);
   const body = latestBody(s);
-  const rd = readiness(s);
   const y = daysAgo(1);
 
-  // Sleep
-  if (night && night.totalMin < 390) {
-    tips.push({
-      id: 'sono-curto',
-      tag: 'Sono',
-      title: 'Noite curta. Protege a de hoje.',
-      body: `Dormiste ${Math.floor(night.totalMin / 60)}h${String(night.totalMin % 60).padStart(2, '0')}. Treino suave, cafeína só até às 14h e luzes baixas uma hora antes de deitar.`,
-    });
+  if (c?.energy === 'baixa') {
+    tips.push({ id: 'energia-baixa', tag: 'Treino', title: 'Energia em baixo? Faz na mesma, mais curto.', body: 'Escolhe os 10 minutos e foca-te na técnica. Um treino leve feito vale mais do que um treino perfeito adiado.' });
+  }
+  if (c?.sore) {
+    tips.push({ id: 'dores', tag: 'Recuperação', title: 'Músculos doridos', body: 'Treina outras zonas hoje ou faz mobilidade. Mexer o corpo de forma leve ajuda a dor a passar mais depressa do que parar.' });
   }
 
-  // Recovery after hard Strava day
   const hard = s.strava.find((a) => a.start.slice(0, 10) === y && (a.movingSec > 60 * 60 || (a.sufferScore ?? 0) > 80));
   if (hard) {
-    tips.push({
-      id: 'recup',
-      tag: 'Recuperação',
-      title: `Depois de "${hard.name}"`,
-      body: 'Ontem foi exigente. Hoje privilegia mobilidade, uma caminhada leve e uma refeição com proteína e hidratos nas duas horas a seguir ao treino.',
-    });
+    tips.push({ id: 'recup', tag: 'Recuperação', title: `Depois de "${hard.name}"`, body: 'Ontem foi exigente. Hoje a Peaches poupa as pernas e o cardio.' });
   }
 
-  // Steps
-  const act = s.activity.find((a) => a.date === y);
-  if (act && act.steps < 6000) {
-    tips.push({
-      id: 'passos',
-      tag: 'Movimento',
-      title: `${act.steps.toLocaleString('pt-PT')} passos ontem`,
-      body: 'Junta uma caminhada de 15 minutos depois do almoço. Ajuda a glicemia, a digestão e soma uns 2000 passos sem esforço.',
-    });
-  } else if (act && act.steps >= 10000) {
-    tips.push({
-      id: 'passos-bom',
-      tag: 'Movimento',
-      title: `${act.steps.toLocaleString('pt-PT')} passos ontem`,
-      body: 'Excelente base de movimento. Mantém, e deixa o treino de hoje focar em força em vez de mais cardio.',
-    });
-  }
-
-  // Strava gap
-  const lastStrava = s.strava.map((a) => a.start.slice(0, 10)).sort().at(-1);
-  if (s.strava.length && lastStrava && lastStrava < daysAgo(5)) {
-    tips.push({
-      id: 'strava-gap',
-      tag: 'Movimento',
-      title: 'Cinco dias sem atividade no Strava',
-      body: 'Uma corrida leve ou caminhada rápida de 20 a 30 minutos, em ritmo de conversa, chega para retomar.',
-    });
-  }
-
-  // Nutrition from scale data
-  if (body) {
-    const lo = Math.round(body.weightKg * 1.4);
-    const hi = Math.round(body.weightKg * 1.6);
-    tips.push({
-      id: 'proteina',
-      tag: 'Nutrição',
-      title: `${lo} a ${hi} g de proteína hoje`,
-      body: 'Para manter e construir músculo com treino de força. Divide por 3 ou 4 refeições, com 25 a 35 g em cada: ovos, iogurte grego, peixe, frango, leguminosas.',
-    });
-    const ml = Math.round((body.weightKg * 33) / 100) / 10;
-    tips.push({
-      id: 'agua',
-      tag: 'Nutrição',
-      title: `Cerca de ${ml.toLocaleString('pt-PT')} L de água`,
-      body: 'Cerca de 33 ml por kg. Uma garrafa cheia antes do treino e outra até ao almoço resolvem metade.',
-    });
-  }
-
-  // Body composition trends
-  const fat = bodyTrend(s.body, 'fatPct');
-  const muscle = bodyTrend(s.body, 'muscleKg');
-  if (muscle && muscle.delta > 0.3 && !(fat && fat.delta > 0.5)) {
-    tips.push({
-      id: 'musculo-up',
-      tag: 'Corpo',
-      title: 'Massa muscular a subir',
-      body: `+${muscle.delta.toFixed(1).replace('.', ',')} kg de massa muscular no último mês, em média semanal. O treino está a resultar.`,
-    });
-  } else if (fat && fat.delta < -0.5) {
-    tips.push({
-      id: 'gordura-down',
-      tag: 'Corpo',
-      title: 'Gordura corporal a descer',
-      body: `${fat.delta.toFixed(1).replace('.', ',')} pontos percentuais no último mês, em média semanal. Ritmo saudável e sustentável.`,
-    });
-  }
-  if (s.body.length >= 4) {
-    const times = s.body.slice(-10).map((b) => (b.time ? Number(b.time.slice(0, 2)) : null)).filter((x): x is number => x !== null);
-    if (times.length >= 4 && Math.max(...times) - Math.min(...times) >= 6) {
+  // Band feedback from the last workout with heart rate
+  const lastHr = s.strava
+    .filter((a) => a.avgHr && a.start.slice(0, 10) >= daysAgo(3))
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .at(-1);
+  if (lastHr?.avgHr) {
+    const mx = maxHr(s);
+    if (mx) {
+      const z = hrZone(lastHr.avgHr, mx);
       tips.push({
-        id: 'balanca-hora',
-        tag: 'Corpo',
-        title: 'Pesa-te sempre à mesma hora',
-        body: 'A bioimpedância varia com a água no corpo. De manhã, depois da casa de banho e antes de comer ou beber, dá leituras comparáveis.',
+        id: 'fc',
+        tag: 'Band',
+        title: `Último treino: ${Math.round(lastHr.avgHr)} bpm de média`,
+        body: `Zona ${z.zone}, intensidade ${z.label}.${z.zone <= 2 ? ' Nos circuitos podes puxar mais: o objetivo é chegar à zona 3 ou 4 nos blocos de trabalho.' : z.zone >= 5 ? ' Muito alto para um treino diário. Alterna com dias mais leves.' : ' Bom intervalo para treinos curtos.'}`,
       });
+    } else {
+      tips.push({ id: 'fc', tag: 'Band', title: `Último treino: ${Math.round(lastHr.avgHr)} bpm de média`, body: 'Junta o ano de nascimento no perfil para a Peaches calcular as tuas zonas de frequência cardíaca.' });
     }
   }
 
-  // Training balance this week
+  const inRow = activeDaysInRow(s);
+  if (inRow >= 5) {
+    tips.push({ id: 'descanso', tag: 'Recuperação', title: `${inRow} dias seguidos a treinar`, body: 'Excelente consistência. Hoje faz mobilidade ou um treino suave: é no descanso que o músculo cresce.' });
+  }
+
+  const done = s.sessions.filter((x) => x.completed).sort((a, b) => a.date.localeCompare(b.date));
+  const lastTwo = done.slice(-2);
+  if (lastTwo.length === 2 && lastTwo.every((x) => x.feel === 'leve')) {
+    tips.push({ id: 'sobe', tag: 'Progresso', title: 'Os treinos estão a saber a pouco', body: 'A Peaches já subiu o teu nível. Experimenta hoje a versão de 20 minutos.' });
+  }
+  const lastDone = done.at(-1);
+  if (lastDone && lastDone.date.slice(0, 10) < daysAgo(3) && inRow === 0) {
+    tips.push({ id: 'voltar', tag: 'Treino', title: 'Volta com 10 minutos', body: 'Alguns dias sem treinar. Recomeça curto hoje e amanhã já é hábito outra vez.' });
+  }
+
   const mins = areaMinutes(s.sessions, 7);
-  const weekSessions = s.sessions.filter((x) => x.date.slice(0, 10) >= daysAgo(6)).length;
-  if (s.sessions.length && mins.gluteos + mins.pernas < 10 && weekSessions >= 2) {
+  if (done.filter((x) => x.date.slice(0, 10) >= daysAgo(6)).length >= 2 && mins.gluteos + mins.pernas < 10) {
+    tips.push({ id: 'inferior', tag: 'Treino', title: 'Glúteos e pernas esquecidos', body: 'Quase nada esta semana. São os maiores músculos do corpo e os que mais rendem em força.' });
+  }
+
+  // Technique cue for today's main exercise
+  const main = workout?.steps.find((x) => x.block === 'Circuito' || x.block === 'Intervalos');
+  if (main) {
+    tips.push({ id: `tec-${main.exercise.id}`, tag: 'Técnica', title: main.exercise.name, body: `${main.exercise.cues.join('. ')}.` });
+  }
+
+  if (body) {
     tips.push({
-      id: 'inferior',
-      tag: 'Hábito',
-      title: 'Membros inferiores esquecidos',
-      body: 'Esta semana quase não houve glúteos nem pernas. São os maiores músculos do corpo e os que mais rendem em força e metabolismo.',
+      id: 'proteina',
+      tag: 'Nutrição',
+      title: `${Math.round(body.weightKg * 1.4)} a ${Math.round(body.weightKg * 1.6)} g de proteína por dia`,
+      body: 'É o que o músculo precisa para recuperar do treino. Inclui 25 a 35 g na refeição a seguir: iogurte grego, ovos, peixe, frango ou leguminosas.',
     });
   }
 
-  if (rd && rd.score >= 80 && !tips.some((t) => t.tag === 'Recuperação')) {
-    tips.push({
-      id: 'pronta',
-      tag: 'Recuperação',
-      title: 'O corpo está pronto',
-      body: 'Sono e recuperação em dia. Bom dia para subir um pouco a intensidade ou escolher a versão de 20 minutos.',
-    });
-  }
-
-  // Evergreen pool, rotates by date, used to always have at least three.
   const evergreen: Tip[] = [
-    { id: 'eg-luz', tag: 'Sono', title: 'Luz da manhã', body: '10 minutos de luz natural logo de manhã ajudam a acertar o relógio biológico e a adormecer melhor à noite.' },
-    { id: 'eg-fibra', tag: 'Nutrição', title: 'Metade do prato em vegetais', body: 'Fibra e volume ao almoço e jantar. Sacia mais com menos esforço.' },
-    { id: 'eg-postura', tag: 'Hábito', title: 'Pausa de postura', body: 'A cada hora sentada, levanta-te um minuto: ombros para trás, 5 respirações profundas, 10 agachamentos.' },
-    { id: 'eg-creatina', tag: 'Nutrição', title: 'Creatina, a mais estudada', body: '3 a 5 g por dia de creatina monohidratada é seguro para a maioria e ajuda força e recuperação. Fala com o teu médico se tiveres dúvidas.' },
-    { id: 'eg-escadas', tag: 'Movimento', title: 'Escadas em vez de elevador', body: 'Pequenas subidas ao longo do dia contam como treino de glúteos e coração.' },
-    { id: 'eg-ciclo', tag: 'Recuperação', title: 'Ouve o teu ciclo', body: 'Há semanas em que a força rende mais e outras em que a recuperação pede calma. Ajusta a duração do treino em vez de o saltar.' },
-    { id: 'eg-jantar', tag: 'Sono', title: 'Jantar mais cedo', body: 'Terminar de comer 2 a 3 horas antes de deitar melhora a qualidade do sono profundo.' },
-    { id: 'eg-cha', tag: 'Hábito', title: 'Ritual de fim de dia', body: 'Duche quente, chá sem cafeína, telemóvel fora do quarto. O corpo aprende a sequência.' },
+    { id: 'eg-band', tag: 'Band', title: 'Liga a band antes de começar', body: 'Inicia um treino na band (Treino de força ou HIIT) e para-o no fim. A frequência cardíaca chega à Peaches pelo Strava.' },
+    { id: 'eg-expira', tag: 'Técnica', title: 'Expira no esforço', body: 'Solta o ar quando sobes ou empurras. Prender a respiração tira força e sobe a tensão.' },
+    { id: 'eg-lento', tag: 'Progresso', title: 'Mais lento é mais difícil', body: 'Desce em 3 segundos em cada repetição. Mesmo tempo, muito mais trabalho para o músculo.' },
+    { id: 'eg-swing', tag: 'Técnica', title: 'O swing é um salto de anca', body: 'Com o kettlebell, dobra pela anca e não pelos joelhos. Os braços só guiam: quem levanta são os glúteos.' },
+    { id: 'eg-agua', tag: 'Treino', title: 'Garrafa ao lado', body: 'Um gole em cada pausa de ronda. Treinos curtos e intensos também desidratam.' },
+    { id: 'eg-constancia', tag: 'Progresso', title: 'Constância ganha a intensidade', body: 'Cinco treinos de 15 minutos por semana dão mais resultado do que um de uma hora.' },
+    { id: 'eg-mola', tag: 'Treino', title: 'Mola de segurança na passadeira', body: 'Prende sempre a mola à roupa. Para descer a meio do treino, abranda primeiro e só depois sai para os lados.' },
+    { id: 'eg-elastico', tag: 'Progresso', title: 'Elástico demasiado fácil?', body: 'Encurta o elástico ou passa ao mais forte. Deves acabar cada bloco a sentir que davas mais duas ou três repetições.' },
   ];
   const shuffled = evergreen.map((t) => ({ t, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.t);
   for (const t of shuffled) {
     if (tips.length >= 4) break;
     if (!tips.some((x) => x.tag === t.tag)) tips.push(t);
   }
-  return tips.slice(0, 5);
+  return tips.slice(0, 4);
 }
 
 export function streak(s: AppState): number {

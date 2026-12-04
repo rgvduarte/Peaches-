@@ -60,7 +60,7 @@ export function areaMinutes(sessions: SessionLog[], days: number): Record<Area, 
 }
 
 /** Peaches decides today's focus: goals, what has been neglected, and yesterday's load. */
-export function autoAreas(p: Profile, sessions: SessionLog[], strava: StravaActivity[], readiness: number | null, today = new Date()): { areas: Area[]; reason: string } {
+export function autoAreas(p: Profile, sessions: SessionLog[], strava: StravaActivity[], readiness: number | null, today = new Date(), sore = false): { areas: Area[]; reason: string } {
   if (readiness !== null && readiness < 45) {
     return { areas: ['mobilidade', 'core'], reason: 'Recuperação: o corpo pediu um dia mais leve.' };
   }
@@ -78,6 +78,7 @@ export function autoAreas(p: Profile, sessions: SessionLog[], strava: StravaActi
   const scored = (Object.keys(weights) as Area[]).map((a) => {
     let s = weights[a] - recent[a] / 12;
     if (lastWasYesterday && last.focus.includes(a) && a !== 'mobilidade' && a !== 'core') s -= 2;
+    if (sore && last && last.focus.includes(a) && a !== 'mobilidade') s -= 3;
     if (hardCardioYesterday && (a === 'cardio' || a === 'pernas')) s -= 2;
     return { a, s };
   });
@@ -85,7 +86,8 @@ export function autoAreas(p: Profile, sessions: SessionLog[], strava: StravaActi
   let areas = [scored[0].a, scored[1].a];
   if (areas.includes('mobilidade') && areas.includes('cardio')) areas = [scored[0].a, scored[2].a];
   let reason = 'Escolhido pelos teus objetivos e pelo que treinaste menos esta semana.';
-  if (hardCardioYesterday) reason = 'Ontem houve cardio forte no Strava, por isso hoje poupamos as pernas.';
+  if (sore) reason = 'Com dores musculares, hoje treinamos outras zonas.';
+  else if (hardCardioYesterday) reason = 'Ontem houve cardio forte no Strava, por isso hoje poupamos as pernas.';
   else if (lastWasYesterday) reason = `Ontem foi ${last.focus.map((f) => AREA_LABEL[f].toLowerCase()).join(' e ')}. Hoje equilibramos.`;
   return { areas, reason };
 }
@@ -126,23 +128,36 @@ export function generateWorkout({ profile, areas, readiness, date, salt = 0, rec
 
   const steps: Step[] = [];
   const onlyMobility = areas.length === 1 && areas[0] === 'mobilidade';
+  const byId = (id: string) => EXERCISES.find((e) => e.id === id)!;
+  const treadmill = profile.equipment.includes('passadeira') && areas.includes('cardio');
+  const strengthAreas = areas.filter((a) => a !== 'cardio');
+  const treadmillOnly = treadmill && strengthAreas.length === 0;
+  // Treadmill effort for this level: incline walk, easy jog or strong run.
+  const noRun = profile.constraints.includes('joelhos') || profile.constraints.includes('sem_saltos');
+  const tmHard = level < 2.2 || noRun ? byId('tm-inclinada') : level < 3.6 ? byId('tm-trote') : byId('tm-corrida');
 
   // Warm-up
-  const warmCount = profile.minutes === 10 ? 3 : 4;
-  const warmPool = shuffle(EXERCISES.filter((e) => e.kind === 'aquecimento' && allowed(e, profile, 3, true)), r);
-  const warm = pickByAreas(warmPool, areas, warmCount, r);
-  for (const ex of warm) {
-    used.add(ex.id);
-    steps.push({ exercise: ex, seconds: 30, rest: 0, block: 'Aquecimento' });
+  const warm: Step[] = [];
+  if (treadmillOnly) {
+    warm.push({ exercise: byId('tm-aquecer'), seconds: profile.minutes === 10 ? 120 : 180, rest: 0, block: 'Aquecimento' });
+  } else {
+    const warmCount = profile.minutes === 10 ? 3 : 4;
+    const warmPool = shuffle(EXERCISES.filter((e) => e.kind === 'aquecimento' && allowed(e, profile, 3, true)), r);
+    for (const ex of pickByAreas(warmPool, areas, warmCount, r)) {
+      used.add(ex.id);
+      warm.push({ exercise: ex, seconds: 30, rest: 0, block: 'Aquecimento' });
+    }
   }
+  steps.push(...warm);
 
   // Cool-down
+  const cool: Step[] = [];
+  if (treadmillOnly) cool.push({ exercise: byId('tm-recuperar'), seconds: 90, rest: 15, block: 'Retorno à calma' });
   const coolCount = profile.minutes === 10 ? 2 : 3;
   const coolPool = shuffle(EXERCISES.filter((e) => e.kind === 'alongamento' && allowed(e, profile, 3, true)), r);
-  const cool = pickByAreas(coolPool, areas, coolCount, r);
-  const coolSec = cool.length * 30;
-  const warmSec = warm.length * 30;
-  const mainSec = total - warmSec - coolSec;
+  for (const ex of pickByAreas(coolPool, areas, coolCount, r)) cool.push({ exercise: ex, seconds: 30, rest: 0, block: 'Retorno à calma' });
+  const sum = (xs: Step[]) => xs.reduce((t, x) => t + x.seconds + x.rest, 0);
+  const mainSec = total - sum(warm) - sum(cool);
 
   let format: string;
   if (onlyMobility) {
@@ -155,69 +170,110 @@ export function generateWorkout({ profile, areas, readiness, date, salt = 0, rec
     while (chosen.length < n) chosen.push(pool[chosen.length % pool.length]);
     for (const ex of chosen) steps.push({ exercise: ex, seconds: 45, rest: 0, block: 'Fluxo' });
     format = 'Fluxo contínuo, 45s por posição';
+  } else if (treadmillOnly) {
+    // Intervals: hard / easy, all on the treadmill.
+    const [hard, easy] = tmHard.id === 'tm-inclinada' ? [90, 60] : tmHard.id === 'tm-trote' ? [60, 60] : [60, 90];
+    const n = Math.max(1, Math.floor(mainSec / (hard + easy)));
+    const extra = mainSec - n * (hard + easy);
+    for (let k = 0; k < n; k++) {
+      const round = `Intervalo ${k + 1} de ${n}`;
+      steps.push({ exercise: tmHard, seconds: hard, rest: 0, block: 'Intervalos', round });
+      steps.push({ exercise: byId('tm-recuperar'), seconds: easy + (k === n - 1 ? extra : 0), rest: 0, block: 'Intervalos', round });
+    }
+    format = `Passadeira · ${n} × ${hard}s ${tmHard.name.toLowerCase()} / ${easy}s a recuperar`;
   } else {
     const [work, rest] = TIMINGS[Math.round(level) - 1];
     const slot = work + rest;
-    // Pick moves x rounds that best fill the main block; extra seconds become rest between rounds.
-    let best = { moves: 4, rounds: 2, score: Infinity };
+    const SWITCH = 15; // seconds to get on/off the treadmill
+    // Pick moves x rounds that best fill the main block. Without treadmill, slack becomes rest between rounds;
+    // with treadmill, each round ends with a treadmill block of 60 to 150 seconds.
+    let best = { moves: 4, rounds: 2, tm: 0, score: Infinity };
     for (let m = 3; m <= 6; m++) {
       for (let k = 1; k <= 4; k++) {
-        const base = k * m * slot - rest;
-        const slack = mainSec - base;
-        if (slack < 0) continue;
-        const absorbed = Math.min(slack, (k - 1) * 40);
-        const left = slack - absorbed;
+        let tm = 0;
+        let left: number;
+        if (treadmill) {
+          const strength = k * m * slot - rest + k * SWITCH + (k - 1) * SWITCH;
+          tm = Math.floor((mainSec - strength) / k);
+          if (tm < 60) continue;
+          tm = Math.min(150, tm);
+          left = mainSec - strength - k * tm;
+        } else {
+          const base = k * m * slot - rest;
+          const slack = mainSec - base;
+          if (slack < 0) continue;
+          left = slack - Math.min(slack, (k - 1) * 40);
+        }
         const finisher = left >= 25 ? Math.min(75, left) : 0;
         const miss = left - finisher;
         const score = miss + (k === 1 ? 120 : 0) + (k === 4 ? 30 : 0) + (m === 3 || m === 6 ? 15 : 0);
-        if (score < best.score) best = { moves: m, rounds: k, score };
+        if (score < best.score) best = { moves: m, rounds: k, tm, score };
       }
     }
     const { moves, rounds } = best;
+    const targetAreas = treadmill ? strengthAreas : areas;
     const wantsCardio =
-      !areas.includes('cardio') && intensity !== 'suave' && profile.goals.some((g) => g === 'perder_gordura' || g === 'energia');
+      !treadmill && !areas.includes('cardio') && intensity !== 'suave' && profile.goals.some((g) => g === 'perder_gordura' || g === 'energia');
     const pool = shuffle(
       EXERCISES.filter(
-        (e) => (e.kind === 'forca' || e.kind === 'cardio') && !used.has(e.id) && !lastIds.has(e.id) && allowed(e, profile, maxDiff, lowImpact),
+        (e) =>
+          (e.kind === 'forca' || (e.kind === 'cardio' && !treadmill)) &&
+          !used.has(e.id) &&
+          !lastIds.has(e.id) &&
+          allowed(e, profile, maxDiff, lowImpact),
       ),
       r,
     );
-    const chosen = pickByAreas(pool, areas, wantsCardio ? moves - 1 : moves, r);
+    const chosen = pickByAreas(pool, targetAreas, wantsCardio ? moves - 1 : moves, r);
     if (wantsCardio) {
       const c = pool.find((e) => e.kind === 'cardio' && !chosen.includes(e));
       if (c) chosen.push(c);
     }
-    const slack = mainSec - (rounds * chosen.length * slot - rest);
-    const roundRest = rounds > 1 ? Math.min(40, Math.floor(slack / (rounds - 1))) : 0;
-    for (let k = 0; k < rounds; k++) {
-      for (let i = 0; i < chosen.length; i++) {
-        const endOfRound = i === chosen.length - 1;
-        const last = k === rounds - 1 && endOfRound;
-        steps.push({
-          exercise: chosen[i],
-          seconds: work,
-          rest: last ? 0 : endOfRound ? Math.max(rest, roundRest + rest) : rest,
-          block: 'Circuito',
-          round: `Ronda ${k + 1} de ${rounds}`,
-        });
+    let usedSec: number;
+    if (treadmill) {
+      for (let k = 0; k < rounds; k++) {
+        const round = `Ronda ${k + 1} de ${rounds}`;
+        chosen.forEach((ex, i) =>
+          steps.push({ exercise: ex, seconds: work, rest: i === chosen.length - 1 ? SWITCH : rest, block: 'Circuito', round }),
+        );
+        steps.push({ exercise: tmHard, seconds: best.tm, rest: k === rounds - 1 ? 0 : SWITCH, block: 'Passadeira', round });
       }
+      usedSec = sum(steps) - sum(warm);
+    } else {
+      const slack = mainSec - (rounds * chosen.length * slot - rest);
+      const roundRest = rounds > 1 ? Math.min(40, Math.floor(slack / (rounds - 1))) : 0;
+      for (let k = 0; k < rounds; k++) {
+        for (let i = 0; i < chosen.length; i++) {
+          const endOfRound = i === chosen.length - 1;
+          const last = k === rounds - 1 && endOfRound;
+          steps.push({
+            exercise: chosen[i],
+            seconds: work,
+            rest: last ? 0 : endOfRound ? roundRest + rest : rest,
+            block: 'Circuito',
+            round: `Ronda ${k + 1} de ${rounds}`,
+          });
+        }
+      }
+      usedSec = rounds * chosen.length * slot - rest + (rounds - 1) * roundRest;
     }
-    const usedSec = rounds * chosen.length * slot - rest + (rounds - 1) * roundRest;
     const leftover = mainSec - usedSec;
     // Final hold so the session lands on the minute.
     if (leftover >= 25) {
       const finisherPool = EXERCISES.filter(
-        (e) => e.kind === 'forca' && !e.sides && allowed(e, profile, maxDiff, lowImpact) && e.areas.some((a) => areas.includes(a)),
+        (e) => e.kind === 'forca' && !e.sides && allowed(e, profile, maxDiff, lowImpact) && e.areas.some((a) => targetAreas.includes(a)),
       );
       const fin = finisherPool.find((e) => !chosen.includes(e)) ?? chosen[0];
       const gap = Math.min(15, leftover - 25);
       steps[steps.length - 1].rest = gap;
       steps.push({ exercise: fin, seconds: Math.min(75, leftover - gap), rest: 0, block: 'Final' });
     }
-    format = `Circuito ${work}/${rest} · ${rounds} ${rounds === 1 ? 'ronda' : 'rondas'}`;
+    format = treadmill
+      ? `Circuito ${work}/${rest} + ${fmtTm(best.tm)} de passadeira · ${rounds} ${rounds === 1 ? 'ronda' : 'rondas'}`
+      : `Circuito ${work}/${rest} · ${rounds} ${rounds === 1 ? 'ronda' : 'rondas'}`;
   }
 
-  for (const ex of cool) steps.push({ exercise: ex, seconds: 30, rest: 0, block: 'Retorno à calma' });
+  steps.push(...cool);
 
   const totalSec = steps.reduce((s, x) => s + x.seconds + x.rest, 0);
   const title = areas.map((a) => AREA_LABEL[a]).join(' + ');
@@ -240,6 +296,10 @@ function pickByAreas(pool: Exercise[], areas: Area[], n: number, r: () => number
     out.push(any);
   }
   return out;
+}
+
+function fmtTm(sec: number): string {
+  return sec % 60 === 0 ? `${sec / 60} min` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
 export function adaptLevel(level: number, feel: 'leve' | 'certo' | 'duro'): number {

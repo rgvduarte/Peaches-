@@ -21,14 +21,14 @@ export const EXERCISES: Exercise[] = [
   { id: 'kickback', name: 'Coice de glúteo em quatro apoios', kind: 'forca', areas: ['gluteos'], equipment: 'tapete', impact: 'baixo', difficulty: 1, sides: true, cues: ['Joelho a 90°', 'Calcanhar em direção ao teto'], avoid: ['pulsos'] },
   { id: 'fire-hydrant', name: 'Abdução em quatro apoios', kind: 'forca', areas: ['gluteos'], equipment: 'tapete', impact: 'baixo', difficulty: 1, sides: true, cues: ['Anca não roda', 'Movimento curto e controlado'], avoid: ['pulsos'] },
   { id: 'clamshell', name: 'Concha deitada de lado', kind: 'forca', areas: ['gluteos'], equipment: 'tapete', impact: 'baixo', difficulty: 1, sides: true, cues: ['Pés juntos', 'Abre o joelho sem rodar a anca'] },
-  { id: 'rdl-halteres', name: 'Peso morto romeno', kind: 'forca', areas: ['gluteos', 'pernas'], equipment: 'halteres', impact: 'baixo', difficulty: 2, cues: ['Anca para trás', 'Costas longas, halteres junto às pernas'] },
+  { id: 'kb-rdl', name: 'Peso morto romeno com kettlebell', kind: 'forca', areas: ['gluteos', 'pernas'], equipment: 'kettlebell', impact: 'baixo', difficulty: 2, cues: ['Anca para trás, joelhos suaves', 'Costas longas, kettlebell junto às pernas'] },
   { id: 'rdl-uma-perna', name: 'Peso morto a uma perna', kind: 'forca', areas: ['gluteos', 'pernas', 'core'], impact: 'baixo', difficulty: 3, sides: true, cues: ['Anca e ombros nivelados', 'Apoia a mão na parede se precisares'] },
   { id: 'good-morning', name: 'Good morning', kind: 'forca', areas: ['gluteos', 'pernas'], impact: 'baixo', difficulty: 1, cues: ['Mãos atrás da cabeça', 'Dobra pela anca, joelhos suaves'] },
 
   // Pernas
   { id: 'agachamento', name: 'Agachamento', kind: 'forca', areas: ['pernas', 'gluteos'], impact: 'baixo', difficulty: 1, cues: ['Peso nos calcanhares', 'Joelhos na direção dos pés'] },
   { id: 'agachamento-sumo', name: 'Agachamento sumo', kind: 'forca', areas: ['pernas', 'gluteos'], impact: 'baixo', difficulty: 1, cues: ['Pés largos, pontas para fora', 'Tronco direito'] },
-  { id: 'agachamento-goblet', name: 'Agachamento goblet', kind: 'forca', areas: ['pernas', 'gluteos', 'core'], equipment: 'halteres', impact: 'baixo', difficulty: 2, cues: ['Haltere junto ao peito', 'Cotovelos entre os joelhos'] },
+  { id: 'kb-goblet', name: 'Agachamento goblet', kind: 'forca', areas: ['pernas', 'gluteos', 'core'], equipment: 'kettlebell', impact: 'baixo', difficulty: 2, cues: ['Kettlebell pelas pegas, junto ao peito', 'Cotovelos entre os joelhos'] },
   { id: 'agachamento-pausa', name: 'Agachamento com pausa', kind: 'forca', areas: ['pernas', 'gluteos'], impact: 'baixo', difficulty: 2, cues: ['Pausa 2s em baixo', 'Sobe com intenção'], avoid: ['joelhos'] },
   { id: 'afundo-reverso', name: 'Afundo atrás', kind: 'forca', areas: ['pernas', 'gluteos'], impact: 'baixo', difficulty: 2, sides: true, cues: ['Joelho de trás quase toca no chão', 'Peso na perna da frente'], avoid: ['joelhos'] },
   { id: 'afundo-lateral', name: 'Afundo lateral', kind: 'forca', areas: ['pernas', 'gluteos'], impact: 'baixo', difficulty: 2, sides: true, cues: ['Senta na anca da perna dobrada', 'Outra perna esticada'] },
@@ -52,10 +52,12 @@ export const EXERCISES: Exercise[] = [
   // Superior
   { id: 'flexao-inclinada', name: 'Flexão inclinada', kind: 'forca', areas: ['superior', 'core'], impact: 'baixo', difficulty: 1, cues: ['Mãos numa bancada ou sofá', 'Cotovelos a 45°'], avoid: ['pulsos'] },
   { id: 'flexao-joelhos', name: 'Flexão de joelhos', kind: 'forca', areas: ['superior', 'core'], equipment: 'tapete', impact: 'baixo', difficulty: 2, cues: ['Linha de joelhos à cabeça', 'Peito perto do chão'], avoid: ['pulsos'] },
-  { id: 'remada-halteres', name: 'Remada inclinada', kind: 'forca', areas: ['superior'], equipment: 'halteres', impact: 'baixo', difficulty: 2, cues: ['Tronco a 45°', 'Cotovelos para trás, junto ao corpo'] },
+  { id: 'kb-row', name: 'Remada unilateral com kettlebell', kind: 'forca', areas: ['superior', 'core'], equipment: 'kettlebell', impact: 'baixo', difficulty: 2, sides: true, cues: ['Mão livre numa cadeira, costas direitas', 'Cotovelo para trás, junto ao corpo'] },
   { id: 'remada-banda', name: 'Remada com banda', kind: 'forca', areas: ['superior'], equipment: 'banda', impact: 'baixo', difficulty: 1, cues: ['Ombros para baixo', 'Junta as omoplatas'] },
-  { id: 'press-ombros', name: 'Press de ombros', kind: 'forca', areas: ['superior'], equipment: 'halteres', impact: 'baixo', difficulty: 2, cues: ['Costelas em baixo', 'Sobe na vertical'] },
-  { id: 'biceps', name: 'Curl de bíceps', kind: 'forca', areas: ['superior'], equipment: 'halteres', impact: 'baixo', difficulty: 1, cues: ['Cotovelos fixos', 'Desce em 3 segundos'] },
+  { id: 'press-banda', name: 'Press de ombros com elástico', kind: 'forca', areas: ['superior'], equipment: 'banda', impact: 'baixo', difficulty: 1, cues: ['Pisa o elástico, mãos à altura dos ombros', 'Sobe na vertical, costelas em baixo'] },
+  { id: 'biceps-banda', name: 'Curl de bíceps com elástico', kind: 'forca', areas: ['superior'], equipment: 'banda', impact: 'baixo', difficulty: 1, cues: ['Pisa o elástico, cotovelos fixos', 'Desce em 3 segundos'] },
+  { id: 'triceps-banda', name: 'Extensão de tríceps com elástico', kind: 'forca', areas: ['superior'], equipment: 'banda', impact: 'baixo', difficulty: 1, cues: ['Mãos atrás da cabeça, cotovelos ao teto', 'Estica os braços sem mexer os cotovelos'] },
+  { id: 'kb-floor-press', name: 'Press de peito no chão com kettlebell', kind: 'forca', areas: ['superior'], equipment: 'kettlebell', impact: 'baixo', difficulty: 2, sides: true, cues: ['Deitada, joelhos dobrados', 'Pulso direito, empurra para o teto'] },
   { id: 'triceps-cadeira', name: 'Dips na cadeira', kind: 'forca', areas: ['superior'], impact: 'baixo', difficulty: 2, cues: ['Cotovelos para trás', 'Ombros longe das orelhas'], avoid: ['pulsos'] },
   { id: 'y-raise', name: 'Elevação em Y deitada', kind: 'forca', areas: ['superior'], equipment: 'tapete', impact: 'baixo', difficulty: 1, cues: ['Barriga para baixo', 'Polegares para cima'] },
   { id: 'pull-apart', name: 'Abertura de banda', kind: 'forca', areas: ['superior'], equipment: 'banda', impact: 'baixo', difficulty: 1, cues: ['Braços esticados à frente', 'Abre até ao peito'] },
@@ -85,6 +87,25 @@ export const EXERCISES: Exercise[] = [
   { id: 'peito-porta', name: 'Alongamento de peito', kind: 'alongamento', areas: ['mobilidade', 'superior'], impact: 'baixo', difficulty: 1, sides: true, cues: ['Antebraço na ombreira', 'Roda o peito para fora'] },
   { id: 'cobra', name: 'Cobra suave', kind: 'alongamento', areas: ['mobilidade', 'core'], equipment: 'tapete', impact: 'baixo', difficulty: 1, cues: ['Antebraços no chão', 'Ombros longe das orelhas'], avoid: ['lombar'] },
   { id: 'respiracao', name: 'Respiração 4-6', kind: 'alongamento', areas: ['mobilidade'], impact: 'baixo', difficulty: 1, cues: ['Inspira 4 segundos', 'Expira 6 segundos'] },
+  // Kettlebell 16 kg
+  { id: 'kb-deadlift', name: 'Peso morto com kettlebell', kind: 'forca', areas: ['gluteos', 'pernas'], equipment: 'kettlebell', impact: 'baixo', difficulty: 1, cues: ['Kettlebell entre os pés', 'Empurra o chão, costas longas'] },
+  { id: 'kb-sumo', name: 'Peso morto sumo com kettlebell', kind: 'forca', areas: ['gluteos', 'pernas'], equipment: 'kettlebell', impact: 'baixo', difficulty: 1, cues: ['Pés largos, pontas para fora', 'Peito aberto ao subir'] },
+  { id: 'kb-swing', name: 'Swing com kettlebell', kind: 'forca', areas: ['gluteos', 'pernas', 'cardio'], equipment: 'kettlebell', impact: 'baixo', difficulty: 2, cues: ['Dobra pela anca, não agaches', 'São os glúteos que levam o kettlebell ao peito'], avoid: ['lombar'] },
+  { id: 'kb-bridge', name: 'Ponte com kettlebell na anca', kind: 'forca', areas: ['gluteos'], equipment: 'kettlebell', impact: 'baixo', difficulty: 2, cues: ['Kettlebell apoiado na anca, seguro com as mãos', 'Pausa de 1s no topo'] },
+  { id: 'kb-lunge', name: 'Afundo atrás com kettlebell ao peito', kind: 'forca', areas: ['pernas', 'gluteos', 'core'], equipment: 'kettlebell', impact: 'baixo', difficulty: 3, sides: true, cues: ['Kettlebell junto ao peito', 'Joelho de trás quase toca no chão'], avoid: ['joelhos'] },
+  { id: 'kb-march', name: 'Marcha com kettlebell de um lado', kind: 'forca', areas: ['core'], equipment: 'kettlebell', impact: 'baixo', difficulty: 1, sides: true, cues: ['Kettlebell numa mão, braço esticado', 'Tronco direito, não inclines'] },
+
+  // Elásticos
+  { id: 'agachamento-banda', name: 'Agachamento com elástico nos joelhos', kind: 'forca', areas: ['gluteos', 'pernas'], equipment: 'banda', impact: 'baixo', difficulty: 1, cues: ['Elástico acima dos joelhos', 'Empurra os joelhos para fora'] },
+  { id: 'ponte-banda', name: 'Ponte com elástico', kind: 'forca', areas: ['gluteos'], equipment: 'banda', impact: 'baixo', difficulty: 1, cues: ['Elástico acima dos joelhos', 'Abre os joelhos no topo'] },
+  { id: 'coice-banda', name: 'Coice em pé com elástico', kind: 'forca', areas: ['gluteos'], equipment: 'banda', impact: 'baixo', difficulty: 1, sides: true, cues: ['Elástico nos tornozelos, mão na parede', 'Perna para trás sem arquear'] },
+
+  // Passadeira (usada em blocos próprios, não no circuito)
+  { id: 'tm-aquecer', name: 'Caminhada na passadeira', kind: 'passadeira', areas: ['cardio'], equipment: 'passadeira', impact: 'baixo', difficulty: 1, cues: ['Prende a mola de segurança', '4,5 a 5 km/h, inclinação 1%'] },
+  { id: 'tm-recuperar', name: 'Caminhada de recuperação', kind: 'passadeira', areas: ['cardio'], equipment: 'passadeira', impact: 'baixo', difficulty: 1, cues: ['5 km/h, inclinação 0 a 2%', 'Recupera o fôlego'] },
+  { id: 'tm-inclinada', name: 'Caminhada inclinada', kind: 'passadeira', areas: ['cardio', 'gluteos'], equipment: 'passadeira', impact: 'baixo', difficulty: 1, cues: ['5,5 a 6 km/h, inclinação 8 a 12%', 'Não te agarres às barras'] },
+  { id: 'tm-trote', name: 'Corrida leve', kind: 'passadeira', areas: ['cardio'], equipment: 'passadeira', impact: 'alto', difficulty: 2, cues: ['7,5 a 8,5 km/h', 'Ritmo em que ainda consegues falar'], avoid: ['joelhos'] },
+  { id: 'tm-corrida', name: 'Corrida forte', kind: 'passadeira', areas: ['cardio'], equipment: 'passadeira', impact: 'alto', difficulty: 3, cues: ['9 a 11 km/h', 'Forte mas controlado, braços ativos'], avoid: ['joelhos'] },
 ];
 
 export const AREA_LABEL: Record<string, string> = {

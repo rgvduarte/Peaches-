@@ -1,13 +1,14 @@
 :root {
-  --bone: #f1ebe4;
-  --sand: #e6d6c7;
-  --clay: #c99a80;
-  --peach: #f2b192;
-  --peach-deep: #e08f6b;
-  --cocoa: #5e4536;
-  --onyx: #1d1916;
-  --ink: #2a2420;
-  --muted: #85756a;
+  --bone: #efe8e1;
+  --sand: #e8d8c9;
+  --taupe: #c8b4a6;
+  --clay: #c49a82;
+  --peach: #eab197;
+  --peach-deep: #d48b6c;
+  --cocoa: #4b3429;
+  --onyx: #1c1816;
+  --ink: #2a2320;
+  --muted: #86766b;
   --line: rgba(60, 40, 28, 0.1);
   --ok: #6f8a6a;
   --warn: #c0734f;
@@ -16,11 +17,12 @@
   --glass-strong: rgba(255, 251, 247, 0.7);
   --glass-border: rgba(255, 255, 255, 0.65);
   --shadow: 0 1px 1px rgba(80, 50, 30, 0.04), 0 12px 40px -12px rgba(90, 55, 35, 0.22);
-  --radius: 28px;
-  --radius-sm: 18px;
+  --radius: 22px;
+  --radius-sm: 14px;
 
-  --sans: 'Hanken Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
-  --serif: 'Instrument Serif', 'Times New Roman', serif;
+  /* SKIMS system: Yeezy Tstar (condensed caps) + Centra No.1 (geometric). Free equivalents: */
+  --sans: 'Albert Sans Variable', 'Helvetica Neue', Arial, sans-serif;
+  --display: 'Barlow Semi Condensed', 'DIN Condensed', 'Arial Narrow', sans-serif;
 
   color-scheme: light;
 }
@@ -44,7 +46,6 @@ body {
   color: var(--ink);
   background: var(--bone);
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: 'ss01';
   overscroll-behavior-y: none;
 }
 
@@ -148,9 +149,10 @@ textarea {
   margin-bottom: 26px;
 }
 .wordmark {
-  font-weight: 700;
-  letter-spacing: 0.34em;
-  font-size: 13px;
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  font-size: 16px;
   text-transform: uppercase;
   color: var(--onyx);
   display: flex;
@@ -198,29 +200,33 @@ textarea {
 
 /* Type */
 .eyebrow {
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.18em;
+  font-family: var(--display);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
 }
 .display {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: 44px;
-  line-height: 1;
-  letter-spacing: -0.01em;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 40px;
+  line-height: 0.98;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   margin: 6px 0 0;
   color: var(--onyx);
 }
 .display em {
-  font-style: italic;
-  color: var(--cocoa);
+  font-style: normal;
+  color: var(--clay);
 }
 .h2 {
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   margin: 0;
   color: var(--onyx);
 }
@@ -239,9 +245,10 @@ textarea {
   font-size: 11.5px;
 }
 .num {
+  font-family: var(--display);
   font-variant-numeric: tabular-nums;
-  font-weight: 300;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--onyx);
 }
 .big {
@@ -274,11 +281,12 @@ p {
 .btn {
   appearance: none;
   border: 0;
-  border-radius: 999px;
+  border-radius: 4px;
   padding: 15px 22px;
-  font-weight: 650;
-  font-size: 13px;
-  letter-spacing: 0.14em;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
   display: inline-flex;
@@ -300,9 +308,9 @@ p {
   box-shadow: 0 10px 24px -10px rgba(29, 25, 22, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .btn.peach {
-  background: linear-gradient(180deg, #f5bea2, var(--peach-deep));
-  color: #2b1a12;
-  box-shadow: 0 10px 24px -10px rgba(224, 143, 107, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  background: #f1e4d8;
+  color: var(--onyx);
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.5);
 }
 .btn.ghost {
   background: rgba(255, 255, 255, 0.45);
@@ -316,7 +324,7 @@ p {
 }
 .btn.sm {
   padding: 10px 14px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .link {
   background: none;
@@ -333,12 +341,15 @@ p {
 
 .chip {
   appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.38);
+  border: 1.5px solid rgba(28, 24, 22, 0.75);
+  background: rgba(255, 255, 255, 0.28);
   border-radius: 999px;
-  padding: 9px 14px;
-  font-size: 13px;
-  font-weight: 550;
+  padding: 9px 16px;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
   color: var(--ink);
   transition: background 0.2s, color 0.2s, border-color 0.2s;
@@ -350,11 +361,9 @@ p {
 }
 .chip.static {
   cursor: default;
-  padding: 5px 11px;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-weight: 650;
+  padding: 4px 11px;
+  font-size: 12px;
+  border-width: 1px;
 }
 
 .option {
@@ -414,8 +423,11 @@ p {
   background: transparent;
   padding: 10px 8px;
   border-radius: 999px;
-  font-weight: 600;
-  font-size: 13px;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
   color: var(--muted);
 }
@@ -472,9 +484,10 @@ p {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.08em;
+  font-family: var(--display);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
   transition: background 0.25s, color 0.25s;
@@ -651,8 +664,9 @@ p {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  font-weight: 650;
+  font-family: var(--display);
+  font-size: 12.5px;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -745,6 +759,6 @@ p {
     align-items: start;
   }
   .display {
-    font-size: 56px;
+    font-size: 54px;
   }
 }

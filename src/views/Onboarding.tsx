@@ -42,7 +42,7 @@ export function Onboarding({ state, update }: { state: AppState; update: (fn: (s
                 Olá, <em>{p.name}.</em>
               </h1>
               <p style={{ fontSize: 17, maxWidth: 420, color: 'var(--cocoa)', marginTop: 10 }}>
-                Treinos de 10 a 20 minutos, feitos para ti todos os dias. A Peaches junta o Strava, a Helio Strap e a balança, e ajusta o treino ao teu sono, à tua energia e ao que queres trabalhar.
+                Treinos de 10 a 20 minutos, feitos para ti todos os dias. A Peaches junta o Strava, a band e a balança, e ajusta cada treino à tua energia do dia e ao que queres trabalhar.
               </p>
               <label className="field" style={{ marginTop: 20, maxWidth: 360 }}>
                 <span className="eyebrow">Como te chamamos?</span>

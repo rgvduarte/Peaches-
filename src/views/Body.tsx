@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { AppState, BodyEntry } from '../lib/types';
-import { Bars, Glass, Icon, LineChart, Sheet } from '../components/ui';
+import { Glass, Icon, LineChart, Sheet } from '../components/ui';
 import { bodyTrend, latestBody, type Trend } from '../lib/insights';
-import { daysAgo, fmtDay, today, weekdayShort } from '../lib/dates';
+import { daysAgo, fmtDay, today } from '../lib/dates';
 import { mergeByDate } from '../lib/zepp';
 import type { Tab } from '../App';
 
@@ -30,14 +30,6 @@ export function Body({ state, update, go }: { state: AppState; update: (fn: (s: 
   const points = [...byDay.entries()].map(([d, y]) => ({ x: fmtDay(d), y }));
   const trend = bodyTrend(state.body, metric);
 
-  const nights = Array.from({ length: 14 }, (_, i) => daysAgo(13 - i)).map((d) => {
-    const s = state.sleep.find((x) => x.date === d);
-    return { label: weekdayShort(d), a: s ? (s.deepMin ?? 0) / 60 : 0, b: s ? (s.totalMin - (s.deepMin ?? 0)) / 60 : 0, highlight: d === today() };
-  });
-  const hasSleep = state.sleep.some((s) => s.date >= daysAgo(13));
-  const steps7 = state.activity.filter((a) => a.date >= daysAgo(7) && a.date < today());
-  const avgSteps = steps7.length ? Math.round(steps7.reduce((t, a) => t + a.steps, 0) / steps7.length) : null;
-
   return (
     <div className="stack">
       <div style={{ padding: '0 4px 6px' }}>
@@ -59,7 +51,7 @@ export function Body({ state, update, go }: { state: AppState; update: (fn: (s: 
         <Glass className="card empty">
           <h2 className="h2">Ainda sem medições</h2>
           <p className="small muted" style={{ margin: '8px auto 18px', maxWidth: 320 }}>
-            Importa o histórico da balança Amazfit a partir da Zepp ou regista a pesagem de hoje à mão.
+            Regista a pesagem da balança Amazfit à mão ou importa o histórico da Zepp. Uma vez por semana chega para ver a evolução do treino no corpo.
           </p>
           <div className="row" style={{ justifyContent: 'center' }}>
             <button className="btn primary sm" onClick={() => go('ligacoes')}>
@@ -141,30 +133,6 @@ export function Body({ state, update, go }: { state: AppState; update: (fn: (s: 
             </Glass>
           </div>
 
-          <div className="stack">
-            <Glass className="card">
-              <div className="row between" style={{ marginBottom: 16 }}>
-                <span className="eyebrow">Sono · 14 noites</span>
-                <span className="tiny muted row" style={{ gap: 10 }}>
-                  <span className="row" style={{ gap: 5 }}>
-                    <i style={{ width: 9, height: 9, borderRadius: 3, background: '#c99a80' }} />
-                    profundo
-                  </span>
-                  <span className="row" style={{ gap: 5 }}>
-                    <i style={{ width: 9, height: 9, borderRadius: 3, background: 'rgba(94,69,54,.28)' }} />
-                    restante
-                  </span>
-                </span>
-              </div>
-              {hasSleep ? <Bars data={nights} height={100} unit="h" /> : <p className="small muted">Sem dados de sono recentes. Importa a exportação da Zepp.</p>}
-            </Glass>
-            <Glass className="card tight">
-              <div className="eyebrow">Passos · média 7 dias</div>
-              <div className="num big" style={{ marginTop: 8 }}>
-                {avgSteps === null ? '–' : avgSteps.toLocaleString('pt-PT')}
-              </div>
-            </Glass>
-          </div>
         </div>
       )}
 

@@ -288,6 +288,7 @@ export function Player({ workout, onClose, onFinish }: { workout: Workout; onClo
               {phase === 'ready' ? steps[0].exercise.name : next!.exercise.name}
             </div>
             <div className="small muted">{(phase === 'ready' ? steps[0] : next!).exercise.cues[0]}</div>
+            {phase === 'ready' && <div className="tiny" style={{ marginTop: 8, color: 'var(--cocoa)' }}>Inicia o treino na band agora.</div>}
           </div>
         )}
       </div>

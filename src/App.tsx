@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { usePeaches } from './lib/store';
 import { Ambient, Icon, PeachMark } from './components/ui';
 import { autoAreas, generateWorkout, adaptLevel } from './lib/generator';
-import { readiness } from './lib/insights';
+import { readiness, todayCheckIn } from './lib/insights';
 import { today } from './lib/dates';
 import type { Area, Feel, Workout } from './lib/types';
 import { Today } from './views/Today';
@@ -58,8 +58,8 @@ export default function App() {
     if (state.todayFocus?.date === t && state.todayFocus.areas.length) {
       return { areas: state.todayFocus.areas, reason: 'Escolhido por ti para hoje.' };
     }
-    return autoAreas(state.profile, state.sessions, state.strava, rd?.score ?? null);
-  }, [state.todayFocus, state.profile, state.sessions, state.strava, rd]);
+    return autoAreas(state.profile, state.sessions, state.strava, rd?.score ?? null, new Date(), todayCheckIn(state)?.sore ?? false);
+  }, [state.todayFocus, state.profile, state.sessions, state.strava, state.checkins, rd]);
 
   const workout = useMemo(
     () => generateWorkout({ profile: state.profile, areas: plan.areas, readiness: rd?.score ?? null, date: today(), salt, recent: state.sessions }),
@@ -127,6 +127,9 @@ export default function App() {
               onStart={() => setPlaying(workout)}
               onShuffle={() => setSalt((x) => x + 1)}
               onAdjust={() => setTab('treinar')}
+              onCheckIn={(energy, sore) =>
+                update((s) => ({ ...s, checkins: [...s.checkins.filter((c) => c.date !== today()), { date: today(), energy, sore }].slice(-120) }))
+              }
               go={setTab}
             />
           )}

@@ -12,7 +12,7 @@ export function emptyState(): AppState {
       focus: [],
       minutes: 15,
       level: 2,
-      equipment: ['tapete'],
+      equipment: ['tapete', 'banda', 'kettlebell', 'passadeira'],
       constraints: [],
       onboarded: false,
     },
@@ -22,6 +22,7 @@ export function emptyState(): AppState {
     activity: [],
     heart: [],
     strava: [],
+    checkins: [],
     updatedAt: new Date(0).toISOString(),
   };
 }
@@ -31,7 +32,10 @@ function loadLocal(): AppState {
     const raw = localStorage.getItem(KEY);
     if (!raw) return emptyState();
     const parsed = JSON.parse(raw) as AppState;
-    return { ...emptyState(), ...parsed, profile: { ...emptyState().profile, ...parsed.profile } };
+    const profile = { ...emptyState().profile, ...parsed.profile };
+    // Older versions offered dumbbells; this home has a kettlebell instead.
+    profile.equipment = [...new Set(profile.equipment.map((e) => ((e as string) === 'halteres' ? 'kettlebell' : e)))];
+    return { ...emptyState(), ...parsed, profile };
   } catch {
     return emptyState();
   }

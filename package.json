@@ -13,8 +13,8 @@
     "build:pages": "tsc -p tsconfig.json && vite build --base=/Peaches-/ --outDir docs --emptyOutDir && touch docs/.nojekyll"
   },
   "dependencies": {
-    "@fontsource-variable/hanken-grotesk": "^5.3.0",
-    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource-variable/albert-sans": "^5.3.0",
+    "@fontsource/barlow-semi-condensed": "^5.3.0",
     "fflate": "^0.8.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

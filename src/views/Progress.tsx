@@ -1,6 +1,6 @@
 import type { AppState, Area } from '../lib/types';
 import { Bars, Glass, Stat } from '../components/ui';
-import { streak } from '../lib/insights';
+import { streak, matchBand, maxHr, hrZone } from '../lib/insights';
 import { areaMinutes } from '../lib/generator';
 import { AREA_LABEL } from '../lib/exercises';
 import { daysAgo, fmtDay, fmtDuration, isoDate } from '../lib/dates';
@@ -127,7 +127,10 @@ export function Progress({ state }: { state: AppState }) {
               </p>
             ) : (
               <div style={{ marginTop: 8 }}>
-                {history.map((s) => (
+                {history.map((s) => {
+                  const band = matchBand(s, state.strava);
+                  const mx = maxHr(state);
+                  return (
                   <div className="list-row" key={s.id}>
                     <div>
                       <div className="h3" style={{ fontWeight: 600 }}>
@@ -135,11 +138,13 @@ export function Progress({ state }: { state: AppState }) {
                       </div>
                       <div className="tiny muted">
                         {fmtDay(s.date)} · {Math.round(s.actualSec / 60)} min{s.completed ? '' : ' · interrompido'}
+                        {band?.avgHr ? ` · ${Math.round(band.avgHr)} bpm${mx ? `, zona ${hrZone(band.avgHr, mx).zone}` : ''}` : ''}
                       </div>
                     </div>
                     {s.feel && <span className="chip static">{FEEL[s.feel]}</span>}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Glass>
