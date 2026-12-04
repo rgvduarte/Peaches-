@@ -6,20 +6,20 @@ Plataforma de treino pessoal da Daniela. Treinos diários de 10 a 20 minutos ger
 
 - **Treino do dia**: circuito de 10, 15 ou 20 minutos com aquecimento, bloco principal e retorno à calma. Escolhe as zonas (glúteos, pernas, core, braços e costas, cardio, mobilidade) ou deixa a Peaches decidir com base nos objetivos, no que foi menos treinado na semana e na carga do Strava de ontem.
 - **Adaptação**: depois de cada treino a Daniela diz se foi leve, na medida ou duro. O nível (1 a 5) ajusta tempos de trabalho/descanso e dificuldade dos exercícios. Respeita material disponível e cuidados (joelhos, lombar, pulsos, sem saltos).
-- **Prontidão**: pontuação diária a partir do sono, frequência cardíaca de repouso e carga do dia anterior. Dia mau = treino mais suave e mobilidade.
-- **Dicas diárias**: sono, passos, recuperação depois de atividades fortes no Strava, proteína e água calculadas pelo peso da balança, tendências de gordura e músculo.
+- **Prontidão**: check-in rápido (energia do dia, dores musculares) e carga dos últimos 3 dias. Dia mau = treino mais suave e mobilidade.
+- **Dicas diárias**: focadas no treino. Técnica, recuperação depois de atividades fortes no Strava, zonas de FC da band, proteína e água pelo peso da balança, tendências de gordura e músculo.
 - **Player**: demo animada de cada exercício, temporizador, voz em português, bips de contagem, aviso para trocar de lado, ecrã sempre ligado. No descanso mostra a demo do exercício seguinte.
 - **Demos**: animações desenhadas em código (`src/lib/demos.ts`, `src/components/Demo.tsx`). Sem vídeos externos, funcionam offline e não quebram. Galeria completa em `#demos`. No plano, tocar num exercício abre a demo e as indicações.
 - **Registo no Strava**: cada treino com 5 min ou mais fica no Strava. Se a band gravou o treino (Zepp para Strava), a Peaches renomeia essa atividade e junta a lista de exercícios. Se não houver atividade da band 90 min depois, cria uma atividade manual de treino de força. Funciona com conta Strava gratuita.
-- **Progresso e Corpo**: sequência de dias, minutos por semana (Peaches e Strava), equilíbrio por zona, histórico, gráficos de peso, gordura, músculo e água, sono de 14 noites, passos.
+- **Progresso e Corpo**: sequência de dias, minutos por semana (Peaches e Strava), equilíbrio por zona, histórico com FC da band e ligação ao Strava, gráficos de peso, gordura, músculo e água.
 
 ## Como os dados entram
 
 | Fonte | Caminho |
 | --- | --- |
 | Strava | OAuth oficial (leitura e escrita de atividades). Sincroniza de hora a hora e regista cada treino. Conta gratuita chega. |
-| Helio Strap (treinos) | Zepp, Perfil, Adicionar contas, Strava. Os treinos passam pelo Strava. |
-| Helio Strap (sono, FC, passos) e balança Amazfit | A Zepp não tem API pública. Exportação de dados da conta Zepp (CSV), importada no separador Ligações. Pesagens também podem ser registadas à mão. |
+| Band Amazfit (treinos) | Zepp, Perfil, Adicionar contas, Strava. Os treinos passam pelo Strava. |
+| Balança Amazfit | A Zepp não tem API pública. Exportação de dados da conta Zepp (CSV), importada no separador Ligações. Pesagens também podem ser registadas à mão. |
 
 ## Arquitetura
 
